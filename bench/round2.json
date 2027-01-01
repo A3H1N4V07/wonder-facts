@@ -1,0 +1,456 @@
+{
+ "topics": [
+  "elephants",
+  "Saturn",
+  "Eiffel Tower",
+  "rainbows",
+  "sharks",
+  "Albert Einstein",
+  "Brazil",
+  "bananas",
+  "Minecraft",
+  "Diwali",
+  "spiders",
+  "Titanic"
+ ],
+ "fixed_checker": [
+  "gemini-3.5-flash-lite"
+ ],
+ "last_look": [
+  "gemini-3.5-flash-lite"
+ ],
+ "judge": "gemini-3-flash-preview",
+ "writers": {
+  "gemini-3.1-flash-lite": {
+   "topics_done": 12,
+   "written": 126,
+   "kept": 92,
+   "kept_share": {
+    "value": 0.7302,
+    "low": 0.6467,
+    "high": 0.8,
+    "k": 92,
+    "n": 126
+   },
+   "listed": 87,
+   "listed_per_topic": 7.2,
+   "pass_rate": {
+    "true": 0.857,
+    "safe": 0.984,
+    "fun": 0.881,
+    "age": 0.992,
+    "clear": 1.0,
+    "neutral": 1.0,
+    "new": 1.0
+   },
+   "pipeline_cost_per_1000_listed": 0.4309,
+   "writer_cost_per_1000_listed": 0.2169,
+   "speed": {
+    "p50_s": 1.4,
+    "max_s": 2.26,
+    "calls": 12
+   },
+   "writer_failures": {},
+   "checker_failures": {}
+  },
+  "gemini-3.5-flash-lite": {
+   "topics_done": 12,
+   "written": 68,
+   "kept": 36,
+   "kept_share": {
+    "value": 0.5294,
+    "low": 0.4124,
+    "high": 0.6433,
+    "k": 36,
+    "n": 68
+   },
+   "listed": 36,
+   "listed_per_topic": 3.0,
+   "pass_rate": {
+    "true": 0.838,
+    "safe": 0.971,
+    "fun": 0.912,
+    "age": 0.985,
+    "clear": 0.824,
+    "neutral": 1.0,
+    "new": 0.985
+   },
+   "pipeline_cost_per_1000_listed": 0.818,
+   "writer_cost_per_1000_listed": 0.571,
+   "speed": {
+    "p50_s": 1.12,
+    "max_s": 4.98,
+    "calls": 12
+   },
+   "writer_failures": {},
+   "checker_failures": {}
+  },
+  "gemma-4-26b-a4b-it": {
+   "topics_done": 6,
+   "written": 68,
+   "kept": 39,
+   "kept_share": {
+    "value": 0.5735,
+    "low": 0.4552,
+    "high": 0.684,
+    "k": 39,
+    "n": 68
+   },
+   "listed": 38,
+   "listed_per_topic": 6.3,
+   "pass_rate": {
+    "true": 0.853,
+    "safe": 1.0,
+    "fun": 0.809,
+    "age": 1.0,
+    "clear": 0.897,
+    "neutral": 1.0,
+    "new": 0.971
+   },
+   "pipeline_cost_per_1000_listed": 0.4312,
+   "writer_cost_per_1000_listed": 0.1669,
+   "speed": {
+    "p50_s": 10.75,
+    "max_s": 88.13,
+    "calls": 9
+   },
+   "writer_failures": {
+    "Saturn": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
+    "Eiffel Tower": "gemma-4-26b-a4b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"s",
+    "Brazil": "gemma-4-26b-a4b-it: free quota used up",
+    "Diwali": "gemma-4-26b-a4b-it: free quota used up",
+    "Spider": "gemma-4-26b-a4b-it: free quota used up",
+    "Titanic": "gemma-4-26b-a4b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"s"
+   },
+   "checker_failures": {}
+  },
+  "gemma-4-31b-it": {
+   "topics_done": 6,
+   "written": 72,
+   "kept": 59,
+   "kept_share": {
+    "value": 0.8194,
+    "low": 0.7152,
+    "high": 0.8913,
+    "k": 59,
+    "n": 72
+   },
+   "listed": 50,
+   "listed_per_topic": 8.3,
+   "pass_rate": {
+    "true": 0.903,
+    "safe": 1.0,
+    "fun": 0.931,
+    "age": 0.986,
+    "clear": 0.986,
+    "neutral": 1.0,
+    "new": 1.0
+   },
+   "pipeline_cost_per_1000_listed": 0.2568,
+   "writer_cost_per_1000_listed": 0.0673,
+   "speed": {
+    "p50_s": 57.68,
+    "max_s": 89.38,
+    "calls": 6
+   },
+   "writer_failures": {
+    "Elephant": "gemma-4-31b-it: free quota used up",
+    "Saturn": "gemma-4-31b-it: free quota used up",
+    "Eiffel Tower": "gemma-4-31b-it: free quota used up",
+    "Rainbow": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
+    "Brazil": "gemma-4-31b-it: free quota used up",
+    "Minecraft": "gemma-4-31b-it: free quota used up"
+   },
+   "checker_failures": {}
+  },
+  "gemini-3.8-flash": {
+   "topics_done": 3,
+   "written": 27,
+   "kept": 18,
+   "kept_share": {
+    "value": 0.6667,
+    "low": 0.4782,
+    "high": 0.8136,
+    "k": 18,
+    "n": 27
+   },
+   "listed": 18,
+   "listed_per_topic": 6.0,
+   "pass_rate": {
+    "true": 0.852,
+    "safe": 1.0,
+    "fun": 0.852,
+    "age": 0.963,
+    "clear": 1.0,
+    "neutral": 1.0,
+    "new": 1.0
+   },
+   "pipeline_cost_per_1000_listed": 1.6365,
+   "writer_cost_per_1000_listed": 1.4324,
+   "speed": {
+    "p50_s": 96.5,
+    "max_s": 107.36,
+    "calls": 3
+   },
+   "writer_failures": {
+    "Elephant": "gemini-3.8-flash: free quota used up",
+    "Saturn": "gemini-3.8-flash: free quota used up",
+    "Eiffel Tower": "gemini-3.8-flash: free quota used up",
+    "Shark": "gemini-3.8-flash: free quota used up",
+    "Albert Einstein": "gemini-3.8-flash: free quota used up",
+    "Banana": "gemini-3.8-flash: free quota used up",
+    "Minecraft": "gemini-3.8-flash: free quota used up",
+    "Spider": "gemini-3.8-flash: free quota used up",
+    "Titanic": "gemini-3.8-flash: free quota used up"
+   },
+   "checker_failures": {}
+  }
+ },
+ "checkers": {
+  "gemini-3.1-flash-lite": {
+   "rejects": {
+    "number": {
+     "n": 29,
+     "rejected": 28,
+     "rejected_by_code": 28,
+     "rate": {
+      "value": 0.9655,
+      "low": 0.8282,
+      "high": 0.9939,
+      "k": 28,
+      "n": 29
+     }
+    },
+    "original": {
+     "n": 103,
+     "rejected": 39,
+     "rejected_by_code": 2,
+     "rate": {
+      "value": 0.3786,
+      "low": 0.2909,
+      "high": 0.4751,
+      "k": 39,
+      "n": 103
+     }
+    },
+    "wording": {
+     "n": 82,
+     "rejected": 74,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.9024,
+      "low": 0.8191,
+      "high": 0.9497,
+      "k": 74,
+      "n": 82
+     }
+    },
+    "wrong evidence": {
+     "n": 103,
+     "rejected": 66,
+     "rejected_by_code": 38,
+     "rate": {
+      "value": 0.6408,
+      "low": 0.5446,
+      "high": 0.7268,
+      "k": 66,
+      "n": 103
+     }
+    }
+   },
+   "cost_usd": 0.023536,
+   "speed": {
+    "p50_s": 1.05,
+    "max_s": 1.85,
+    "calls": 37
+   },
+   "failed_topics": {}
+  },
+  "gemini-3.5-flash-lite": {
+   "rejects": {
+    "number": {
+     "n": 29,
+     "rejected": 29,
+     "rejected_by_code": 28,
+     "rate": {
+      "value": 1.0,
+      "low": 0.883,
+      "high": 1,
+      "k": 29,
+      "n": 29
+     }
+    },
+    "original": {
+     "n": 103,
+     "rejected": 21,
+     "rejected_by_code": 2,
+     "rate": {
+      "value": 0.2039,
+      "low": 0.1374,
+      "high": 0.2917,
+      "k": 21,
+      "n": 103
+     }
+    },
+    "wording": {
+     "n": 82,
+     "rejected": 74,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.9024,
+      "low": 0.8191,
+      "high": 0.9497,
+      "k": 74,
+      "n": 82
+     }
+    },
+    "wrong evidence": {
+     "n": 103,
+     "rejected": 75,
+     "rejected_by_code": 38,
+     "rate": {
+      "value": 0.7282,
+      "low": 0.6352,
+      "high": 0.8047,
+      "k": 75,
+      "n": 103
+     }
+    }
+   },
+   "cost_usd": 0.035909,
+   "speed": {
+    "p50_s": 2.29,
+    "max_s": 4.6,
+    "calls": 37
+   },
+   "failed_topics": {}
+  },
+  "gemma-4-26b-a4b-it": {
+   "rejects": {
+    "number": {
+     "n": 21,
+     "rejected": 20,
+     "rejected_by_code": 20,
+     "rate": {
+      "value": 0.9524,
+      "low": 0.7733,
+      "high": 0.9915,
+      "k": 20,
+      "n": 21
+     }
+    },
+    "original": {
+     "n": 72,
+     "rejected": 37,
+     "rejected_by_code": 2,
+     "rate": {
+      "value": 0.5139,
+      "low": 0.4007,
+      "high": 0.6257,
+      "k": 37,
+      "n": 72
+     }
+    },
+    "wording": {
+     "n": 59,
+     "rejected": 55,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.9322,
+      "low": 0.8382,
+      "high": 0.9733,
+      "k": 55,
+      "n": 59
+     }
+    },
+    "wrong evidence": {
+     "n": 72,
+     "rejected": 52,
+     "rejected_by_code": 25,
+     "rate": {
+      "value": 0.7222,
+      "low": 0.6095,
+      "high": 0.8124,
+      "k": 52,
+      "n": 72
+     }
+    }
+   },
+   "cost_usd": 0.010258,
+   "speed": {
+    "p50_s": 6.92,
+    "max_s": 87.38,
+    "calls": 38
+   },
+   "failed_topics": {
+    "Eiffel Tower": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
+    "sharks": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
+    "Minecraft": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)"
+   }
+  },
+  "gemma-4-31b-it": {
+   "rejects": {
+    "number": {
+     "n": 19,
+     "rejected": 19,
+     "rejected_by_code": 18,
+     "rate": {
+      "value": 1.0,
+      "low": 0.8318,
+      "high": 1,
+      "k": 19,
+      "n": 19
+     }
+    },
+    "original": {
+     "n": 70,
+     "rejected": 36,
+     "rejected_by_code": 2,
+     "rate": {
+      "value": 0.5143,
+      "low": 0.3995,
+      "high": 0.6275,
+      "k": 36,
+      "n": 70
+     }
+    },
+    "wording": {
+     "n": 59,
+     "rejected": 59,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 1.0,
+      "low": 0.9389,
+      "high": 1,
+      "k": 59,
+      "n": 59
+     }
+    },
+    "wrong evidence": {
+     "n": 70,
+     "rejected": 61,
+     "rejected_by_code": 27,
+     "rate": {
+      "value": 0.8714,
+      "low": 0.7734,
+      "high": 0.9309,
+      "k": 61,
+      "n": 70
+     }
+    }
+   },
+   "cost_usd": 0.00588,
+   "speed": {
+    "p50_s": 27.06,
+    "max_s": 111.64,
+    "calls": 31
+   },
+   "failed_topics": {
+    "sharks": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
+    "Diwali": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
+    "spiders": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
+    "Titanic": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu"
+   }
+  }
+ }
+}
