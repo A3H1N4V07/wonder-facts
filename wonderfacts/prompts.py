@@ -45,14 +45,14 @@ Return JSON: {{"results":[{{"id":"C1","true":"yes","safe":"strict","fun":4,"age"
 
 LIVING = "This is a living person: only well-known public achievements. Nothing about health, family, money, religion, looks, crime or politics.\n"
 
-GENERATE_SCHEMA = {"type": "OBJECT", "required": ["facts"], "properties": {"facts": {"type": "ARRAY", "items": {
-    "type": "OBJECT", "required": ["t", "s"],
-    "properties": {"t": {"type": "STRING"}, "s": {"type": "ARRAY", "items": {"type": "INTEGER"}}}}}}}
-VERIFY_SCHEMA = {"type": "OBJECT", "required": ["results"], "properties": {"results": {"type": "ARRAY", "items": {
-    "type": "OBJECT", "required": ["id", "true", "safe", "fun", "age", "clear", "neutral", "dup", "why"],
-    "properties": {"id": {"type": "STRING"}, "true": {"type": "STRING", "enum": ["yes", "no", "unsure"]},
-                   "safe": {"type": "STRING", "enum": ["strict", "standard", "no"]}, "fun": {"type": "INTEGER"},
-                   "age": {"type": "INTEGER"}, "clear": {"type": "BOOLEAN"}, "neutral": {"type": "BOOLEAN"},
-                   "dup": {"type": "STRING"}, "why": {"type": "STRING"}}}}}}
+GENERATE_SCHEMA = {"type": "object", "required": ["facts"], "properties": {"facts": {"type": "array", "items": {
+    "type": "object", "required": ["t", "s"],
+    "properties": {"t": {"type": "string"}, "s": {"type": "array", "items": {"type": "integer"}}}}}}}
+VERIFY_SCHEMA = {"type": "object", "required": ["results"], "properties": {"results": {"type": "array", "items": {
+    "type": "object", "required": ["id", "true", "safe", "fun", "age", "clear", "neutral", "dup", "why"],
+    "properties": {"id": {"type": "string"}, "true": {"type": "string", "enum": ["yes", "no", "unsure"]},
+                   "safe": {"type": "string", "enum": ["strict", "standard", "no"]}, "fun": {"type": "integer"},
+                   "age": {"type": "integer"}, "clear": {"type": "boolean"}, "neutral": {"type": "boolean"},
+                   "dup": {"type": "string"}, "why": {"type": "string"}}}}}}
 
 PROMPT_VERSION = hashlib.sha256((RULES + GENERATE + VERIFY + LIVING).encode()).hexdigest()[:10]

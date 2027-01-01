@@ -16,8 +16,9 @@ import httpx
 
 from .config import registry, settings
 
-GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
-OPENAI_COMPATIBLE = {
+# All three speak the same protocol, so one client serves every provider.
+PROVIDERS = {
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
 }
@@ -91,26 +92,24 @@ class LLM:
         if settings.embedder == "hash":
             return [hash_embedding(t) for t in texts]
         model = settings.embedder
-        body = {"requests": [{"model": f"models/{model}", "content": {"parts": [{"text": t}]},
-                              "taskType": "SEMANTIC_SIMILARITY", "outputDimensionality": 256}
-                             for t in texts]}
+        body = {"model": model, "input": texts, "dimensions": 256}
         key = self._key("embed", model, body)
         call = Call("embed", model)
         data = self._read(key)
         if data is None:
             t0 = time.monotonic()
             data, call.attempts = await self._post(
-                model, f"{GEMINI}/{model}:batchEmbedContents", body, self._gemini_headers(),
+                model, f"{PROVIDERS['gemini'][0]}/embeddings", body, self._auth("gemini"),
                 self.reg["embeddings"].get(model, {}).get("rpm", 60))
             call.seconds = time.monotonic() - t0
             self._write(key, data)
         else:
             call.cached = True
-        # The embedding API reports no token count; about 4 characters per token.
-        call.input_tokens = sum(math.ceil(len(t) / 4) for t in texts)
+        # When no token count comes back, assume about 4 characters per token.
+        call.input_tokens = (data.get("usage") or {}).get("prompt_tokens") or sum(math.ceil(len(t) / 4) for t in texts)
         call.cost_usd = call.input_tokens * self.reg["embeddings"].get(model, {}).get("input", 0) / 1e6
         calls.append(call)
-        return [normalise(e["values"]) for e in data["embeddings"]]
+        return [normalise(e["embedding"]) for e in sorted(data["data"], key=lambda e: e.get("index", 0))]
 
     # -- internals ---------------------------------------------------------
     async def _one(self, step, model, prompt, schema, max_tokens, calls):
@@ -126,8 +125,7 @@ class LLM:
                 text, call.input_tokens, call.output_tokens = hit["text"], hit["in"], hit["out"]
                 call.cached = True
             else:
-                fn = self._gemini if spec["provider"] == "gemini" else self._openai
-                text, call.input_tokens, call.output_tokens, call.attempts = await fn(
+                text, call.input_tokens, call.output_tokens, call.attempts = await self._chat(
                     model, spec, prompt, schema, max_tokens)
                 call.seconds = time.monotonic() - t0
             # A cached answer keeps its original price, so reports never show a false $0.
@@ -143,40 +141,21 @@ class LLM:
                 self._write(key, {"text": text, "in": call.input_tokens, "out": call.output_tokens})
             return out
 
-    def _gemini_headers(self):
-        return {"x-goog-api-key": os.getenv("GEMINI_API_KEY", "")}
+    def _auth(self, provider):
+        return {"Authorization": f"Bearer {os.getenv(PROVIDERS[provider][1]) or 'not-set'}"}
 
-    async def _gemini(self, model, spec, prompt, schema, max_tokens):
-        cfg = {"temperature": 0, "seed": 7, "maxOutputTokens": max_tokens}
-        if spec.get("json_mode", True):
-            cfg["responseMimeType"] = "application/json"
-            if schema:
-                cfg["responseSchema"] = schema
-        thinking = spec.get("thinking")
-        if isinstance(thinking, str):
-            cfg["thinkingConfig"] = {"thinkingLevel": thinking}
-        elif thinking is not None:
-            cfg["thinkingConfig"] = {"thinkingBudget": thinking}
-        body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": cfg}
-        data, attempts = await self._post(model, f"{GEMINI}/{model}:generateContent", body,
-                                          self._gemini_headers(), spec.get("rpm", 10))
-        usage = data.get("usageMetadata", {})
-        cands = data.get("candidates") or [{}]
-        parts = cands[0].get("content", {}).get("parts", [])
-        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-        # Thinking tokens are billed as output.
-        out = usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0)
-        return text, usage.get("promptTokenCount", 0), out, attempts
-
-    async def _openai(self, model, spec, prompt, schema, max_tokens):
-        base, env = OPENAI_COMPATIBLE[spec["provider"]]
-        body = {"model": spec.get("id", model), "temperature": 0, "seed": 7, "max_tokens": max_tokens,
+    async def _chat(self, model, spec, prompt, schema, max_tokens):
+        body = {"model": spec.get("id", model), "temperature": 0, "max_tokens": max_tokens,
                 "messages": [{"role": "user", "content": prompt}], **spec.get("extra", {})}
-        data, attempts = await self._post(model, f"{base}/chat/completions", body,
-                                          {"Authorization": f"Bearer {os.getenv(env, '')}"}, spec.get("rpm", 10))
+        if spec.get("json_mode", True) and schema:
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
+        data, attempts = await self._post(model, f"{PROVIDERS[spec['provider']][0]}/chat/completions", body,
+                                          self._auth(spec["provider"]), spec.get("rpm", 10))
         u = data.get("usage") or {}
         text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
-        return text, u.get("prompt_tokens", 0), u.get("completion_tokens", 0), attempts
+        given = u.get("prompt_tokens", 0)
+        # Total minus input, because some providers leave billed thinking tokens out of "completion".
+        return text, given, max(u.get("completion_tokens", 0), u.get("total_tokens", 0) - given), attempts
 
     async def _post(self, model, url, body, headers, rpm):
         for attempt in range(1, 5):

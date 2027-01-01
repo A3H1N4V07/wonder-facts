@@ -7,7 +7,7 @@ provider = "gemini"
 input = 0.25
 output = 1.50
 rpm = 15
-thinking = "minimal"
+extra = { reasoning_effort = "minimal" }
 price_note = "third-party price guides, Dec 2026; confirm on ai.google.dev/pricing"
 
 [models."gemini-3.5-flash-lite"]
@@ -15,7 +15,7 @@ provider = "gemini"
 input = 0.30
 output = 2.50
 rpm = 15
-thinking = "minimal"
+extra = { reasoning_effort = "minimal" }
 price_note = "third-party price guides, Dec 2026; confirm on ai.google.dev/pricing"
 
 [models."gemini-2.5-flash-lite"]
@@ -23,7 +23,7 @@ provider = "gemini"
 input = 0.10
 output = 0.40
 rpm = 10
-thinking = 0
+extra = { reasoning_effort = "none" }
 price_note = "third-party price guides, Dec 2026; confirm on ai.google.dev/pricing"
 
 [embeddings."gemini-embedding-001"]
