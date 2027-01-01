@@ -85,112 +85,68 @@
    "writer_failures": {},
    "checker_failures": {}
   },
-  "gemma-4-26b-a4b-it": {
-   "topics_done": 6,
-   "written": 68,
-   "kept": 39,
-   "kept_share": {
-    "value": 0.5735,
-    "low": 0.4552,
-    "high": 0.684,
-    "k": 39,
-    "n": 68
-   },
-   "listed": 38,
-   "listed_per_topic": 6.3,
-   "pass_rate": {
-    "true": 0.853,
-    "safe": 1.0,
-    "fun": 0.809,
-    "age": 1.0,
-    "clear": 0.897,
-    "neutral": 1.0,
-    "new": 0.971
-   },
-   "pipeline_cost_per_1000_listed": 0.4312,
-   "writer_cost_per_1000_listed": 0.1669,
-   "speed": {
-    "p50_s": 10.75,
-    "max_s": 88.13,
-    "calls": 9
-   },
-   "writer_failures": {
-    "Saturn": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
-    "Eiffel Tower": "gemma-4-26b-a4b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"s",
-    "Brazil": "gemma-4-26b-a4b-it: free quota used up",
-    "Diwali": "gemma-4-26b-a4b-it: free quota used up",
-    "Spider": "gemma-4-26b-a4b-it: free quota used up",
-    "Titanic": "gemma-4-26b-a4b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"s"
-   },
-   "checker_failures": {}
-  },
   "gemma-4-31b-it": {
-   "topics_done": 6,
-   "written": 72,
-   "kept": 59,
+   "topics_done": 11,
+   "written": 142,
+   "kept": 114,
    "kept_share": {
-    "value": 0.8194,
-    "low": 0.7152,
-    "high": 0.8913,
-    "k": 59,
-    "n": 72
+    "value": 0.8028,
+    "low": 0.7298,
+    "high": 0.8599,
+    "k": 114,
+    "n": 142
    },
-   "listed": 50,
-   "listed_per_topic": 8.3,
+   "listed": 98,
+   "listed_per_topic": 8.9,
    "pass_rate": {
-    "true": 0.903,
+    "true": 0.894,
     "safe": 1.0,
-    "fun": 0.931,
-    "age": 0.986,
-    "clear": 0.986,
+    "fun": 0.923,
+    "age": 0.993,
+    "clear": 0.993,
     "neutral": 1.0,
-    "new": 1.0
+    "new": 0.993
    },
-   "pipeline_cost_per_1000_listed": 0.2568,
-   "writer_cost_per_1000_listed": 0.0673,
+   "pipeline_cost_per_1000_listed": 0.2628,
+   "writer_cost_per_1000_listed": 0.066,
    "speed": {
-    "p50_s": 57.68,
+    "p50_s": 37.4,
     "max_s": 89.38,
-    "calls": 6
+    "calls": 11
    },
    "writer_failures": {
-    "Elephant": "gemma-4-31b-it: free quota used up",
-    "Saturn": "gemma-4-31b-it: free quota used up",
-    "Eiffel Tower": "gemma-4-31b-it: free quota used up",
-    "Rainbow": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
-    "Brazil": "gemma-4-31b-it: free quota used up",
-    "Minecraft": "gemma-4-31b-it: free quota used up"
+    "Brazil": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu"
    },
    "checker_failures": {}
   },
   "gemini-3.8-flash": {
-   "topics_done": 3,
-   "written": 27,
-   "kept": 18,
+   "topics_done": 4,
+   "written": 34,
+   "kept": 24,
    "kept_share": {
-    "value": 0.6667,
-    "low": 0.4782,
-    "high": 0.8136,
-    "k": 18,
-    "n": 27
+    "value": 0.7059,
+    "low": 0.5383,
+    "high": 0.8317,
+    "k": 24,
+    "n": 34
    },
-   "listed": 18,
+   "listed": 24,
    "listed_per_topic": 6.0,
    "pass_rate": {
-    "true": 0.852,
+    "true": 0.853,
     "safe": 1.0,
-    "fun": 0.852,
-    "age": 0.963,
+    "fun": 0.882,
+    "age": 0.971,
     "clear": 1.0,
     "neutral": 1.0,
     "new": 1.0
    },
-   "pipeline_cost_per_1000_listed": 1.6365,
-   "writer_cost_per_1000_listed": 1.4324,
+   "pipeline_cost_per_1000_listed": 1.6134,
+   "writer_cost_per_1000_listed": 1.4158,
    "speed": {
     "p50_s": 96.5,
     "max_s": 107.36,
-    "calls": 3
+    "calls": 4
    },
    "writer_failures": {
     "Elephant": "gemini-3.8-flash: free quota used up",
@@ -199,9 +155,45 @@
     "Shark": "gemini-3.8-flash: free quota used up",
     "Albert Einstein": "gemini-3.8-flash: free quota used up",
     "Banana": "gemini-3.8-flash: free quota used up",
-    "Minecraft": "gemini-3.8-flash: free quota used up",
     "Spider": "gemini-3.8-flash: free quota used up",
     "Titanic": "gemini-3.8-flash: free quota used up"
+   },
+   "checker_failures": {}
+  },
+  "gemma-4-26b-a4b-it": {
+   "topics_done": 8,
+   "written": 97,
+   "kept": 60,
+   "kept_share": {
+    "value": 0.6186,
+    "low": 0.5191,
+    "high": 0.709,
+    "k": 60,
+    "n": 97
+   },
+   "listed": 57,
+   "listed_per_topic": 7.1,
+   "pass_rate": {
+    "true": 0.866,
+    "safe": 1.0,
+    "fun": 0.856,
+    "age": 1.0,
+    "clear": 0.876,
+    "neutral": 1.0,
+    "new": 0.969
+   },
+   "pipeline_cost_per_1000_listed": 0.474,
+   "writer_cost_per_1000_listed": 0.24,
+   "speed": {
+    "p50_s": 86.51,
+    "max_s": 88.13,
+    "calls": 16
+   },
+   "writer_failures": {
+    "Saturn": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
+    "Eiffel Tower": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
+    "Brazil": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
+    "Titanic": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)"
    },
    "checker_failures": {}
   }
@@ -376,11 +368,11 @@
      }
     }
    },
-   "cost_usd": 0.010258,
+   "cost_usd": 0.009834,
    "speed": {
     "p50_s": 6.92,
-    "max_s": 87.38,
-    "calls": 38
+    "max_s": 87.55,
+    "calls": 35
    },
    "failed_topics": {
     "Eiffel Tower": "gemma-4-26b-a4b-it returned no complete JSON (4096 tokens out)",
@@ -391,66 +383,64 @@
   "gemma-4-31b-it": {
    "rejects": {
     "number": {
-     "n": 19,
-     "rejected": 19,
-     "rejected_by_code": 18,
+     "n": 25,
+     "rejected": 25,
+     "rejected_by_code": 24,
      "rate": {
       "value": 1.0,
-      "low": 0.8318,
+      "low": 0.8668,
       "high": 1,
-      "k": 19,
-      "n": 19
+      "k": 25,
+      "n": 25
      }
     },
     "original": {
-     "n": 70,
-     "rejected": 36,
+     "n": 91,
+     "rejected": 47,
      "rejected_by_code": 2,
      "rate": {
-      "value": 0.5143,
-      "low": 0.3995,
-      "high": 0.6275,
-      "k": 36,
-      "n": 70
+      "value": 0.5165,
+      "low": 0.4152,
+      "high": 0.6164,
+      "k": 47,
+      "n": 91
      }
     },
     "wording": {
-     "n": 59,
-     "rejected": 59,
+     "n": 73,
+     "rejected": 73,
      "rejected_by_code": 1,
      "rate": {
       "value": 1.0,
-      "low": 0.9389,
-      "high": 1,
-      "k": 59,
-      "n": 59
+      "low": 0.95,
+      "high": 1.0,
+      "k": 73,
+      "n": 73
      }
     },
     "wrong evidence": {
-     "n": 70,
-     "rejected": 61,
-     "rejected_by_code": 27,
+     "n": 91,
+     "rejected": 77,
+     "rejected_by_code": 34,
      "rate": {
-      "value": 0.8714,
-      "low": 0.7734,
-      "high": 0.9309,
-      "k": 61,
-      "n": 70
+      "value": 0.8462,
+      "low": 0.7582,
+      "high": 0.9061,
+      "k": 77,
+      "n": 91
      }
     }
    },
-   "cost_usd": 0.00588,
+   "cost_usd": 0.006703,
    "speed": {
-    "p50_s": 27.06,
+    "p50_s": 30.08,
     "max_s": 111.64,
-    "calls": 31
+    "calls": 36
    },
    "failed_topics": {
-    "sharks": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
-    "Diwali": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
-    "spiders": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu",
-    "Titanic": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu"
+    "spiders": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"statu"
    }
   }
- }
+ },
+ "judge_error": "gemini-3-flash-preview: free quota used up"
 }
