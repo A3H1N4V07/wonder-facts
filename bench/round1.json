@@ -1,0 +1,233 @@
+{
+ "topics": [
+  "octopus",
+  "Mercury",
+  "godzilla",
+  "cow",
+  "Llanfairpwllgwyngyll"
+ ],
+ "fixed_verifier": [
+  "gemini-3.5-flash-lite"
+ ],
+ "writers": {
+  "gemini-3.1-flash-lite": {
+   "candidates": 58,
+   "kept": 51,
+   "kept_share": 0.879,
+   "pass_rate": {
+    "true": 0.966,
+    "safe": 1.0,
+    "fun": 0.914,
+    "age": 1.0,
+    "clear": 1.0,
+    "neutral": 1.0,
+    "new": 1.0
+   },
+   "pipeline_cost_per_1000_kept": 0.2965,
+   "writer_cost_per_1000_kept": 0.1545,
+   "speed": null,
+   "failed_topics": 0
+  },
+  "gemini-3.5-flash-lite": {
+   "candidates": 38,
+   "kept": 29,
+   "kept_share": 0.763,
+   "pass_rate": {
+    "true": 0.947,
+    "safe": 1.0,
+    "fun": 0.947,
+    "age": 0.947,
+    "clear": 0.921,
+    "neutral": 1.0,
+    "new": 0.974
+   },
+   "pipeline_cost_per_1000_kept": 0.4656,
+   "writer_cost_per_1000_kept": 0.3153,
+   "speed": {
+    "p50_s": 1.03,
+    "max_s": 2.03,
+    "calls": 5
+   },
+   "failed_topics": 0
+  },
+  "gemma-4-31b-it": {
+   "candidates": 45,
+   "kept": 44,
+   "kept_share": 0.978,
+   "pass_rate": {
+    "true": 1.0,
+    "safe": 1.0,
+    "fun": 1.0,
+    "age": 0.978,
+    "clear": 1.0,
+    "neutral": 1.0,
+    "new": 1.0
+   },
+   "pipeline_cost_per_1000_kept": 0.1664,
+   "writer_cost_per_1000_kept": 0.0439,
+   "speed": {
+    "p50_s": 41.88,
+    "max_s": 41.88,
+    "calls": 2
+   },
+   "failed_topics": 2
+  },
+  "gemma-4-26b-a4b-it": {
+   "candidates": 0,
+   "kept": 0,
+   "kept_share": null,
+   "pass_rate": null,
+   "pipeline_cost_per_1000_kept": null,
+   "writer_cost_per_1000_kept": null,
+   "speed": {
+    "p50_s": 87.17,
+    "max_s": 88.02,
+    "calls": 7
+   },
+   "failed_topics": 5
+  },
+  "gemini-3.8-flash": {
+   "candidates": 21,
+   "kept": 18,
+   "kept_share": 0.857,
+   "pass_rate": {
+    "true": 0.952,
+    "safe": 1.0,
+    "fun": 1.0,
+    "age": 0.905,
+    "clear": 1.0,
+    "neutral": 1.0,
+    "new": 1.0
+   },
+   "pipeline_cost_per_1000_kept": 1.2125,
+   "writer_cost_per_1000_kept": 1.0361,
+   "speed": {
+    "p50_s": 84.77,
+    "max_s": 84.77,
+    "calls": 2
+   },
+   "failed_topics": 3
+  }
+ },
+ "checkers": {
+  "gemini-3.1-flash-lite": {
+   "rejects": {
+    "number": {
+     "n": 21,
+     "rejected": 20,
+     "rejected_by_code": 20,
+     "rate": {
+      "value": 0.9524,
+      "low": 0.7733,
+      "high": 0.9915,
+      "k": 20,
+      "n": 21
+     }
+    },
+    "original": {
+     "n": 80,
+     "rejected": 22,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.275,
+      "low": 0.1892,
+      "high": 0.3814,
+      "k": 22,
+      "n": 80
+     }
+    },
+    "wording": {
+     "n": 63,
+     "rejected": 58,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.9206,
+      "low": 0.8273,
+      "high": 0.9656,
+      "k": 58,
+      "n": 63
+     }
+    },
+    "wrong evidence": {
+     "n": 80,
+     "rejected": 48,
+     "rejected_by_code": 29,
+     "rate": {
+      "value": 0.6,
+      "low": 0.4905,
+      "high": 0.7004,
+      "k": 48,
+      "n": 80
+     }
+    }
+   },
+   "cost_usd": 0.01814,
+   "speed": {
+    "p50_s": 1.02,
+    "max_s": 2.16,
+    "calls": 28
+   }
+  },
+  "gemini-3.5-flash-lite": {
+   "rejects": {
+    "number": {
+     "n": 21,
+     "rejected": 20,
+     "rejected_by_code": 20,
+     "rate": {
+      "value": 0.9524,
+      "low": 0.7733,
+      "high": 0.9915,
+      "k": 20,
+      "n": 21
+     }
+    },
+    "original": {
+     "n": 80,
+     "rejected": 12,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.15,
+      "low": 0.0879,
+      "high": 0.2441,
+      "k": 12,
+      "n": 80
+     }
+    },
+    "wording": {
+     "n": 63,
+     "rejected": 54,
+     "rejected_by_code": 1,
+     "rate": {
+      "value": 0.8571,
+      "low": 0.7503,
+      "high": 0.923,
+      "k": 54,
+      "n": 63
+     }
+    },
+    "wrong evidence": {
+     "n": 80,
+     "rejected": 62,
+     "rejected_by_code": 29,
+     "rate": {
+      "value": 0.775,
+      "low": 0.6721,
+      "high": 0.8527,
+      "k": 62,
+      "n": 80
+     }
+    }
+   },
+   "cost_usd": 0.027271,
+   "speed": {
+    "p50_s": 3.1,
+    "max_s": 3.65,
+    "calls": 3
+   }
+  },
+  "gemma-4-31b-it": {
+   "error": "gemma-4-31b-it: HTTP 503 [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]"
+  }
+ }
+}
