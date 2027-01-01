@@ -6,6 +6,7 @@ model's memory, so each fact can point at the exact sentence behind it.
 import asyncio
 import hashlib
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -57,7 +58,9 @@ class Sources:
     def __init__(self, client: httpx.AsyncClient | None = None, use_cache: bool = True):
         self.use_cache = use_cache
         self.http = client or httpx.AsyncClient(timeout=20, follow_redirects=True, headers={
-            "User-Agent": "wonder-facts/1.0 (educational fact checker)"})
+            # Wikimedia asks tools to give a contact (a URL or email). Set WIKI_CONTACT to yours.
+            "User-Agent": f"wonder-facts/1.0 ({os.getenv('WIKI_CONTACT') or 'educational fact checker'})"})
+        self._turn = asyncio.Lock()
 
     async def close(self):
         await self.http.aclose()
@@ -68,11 +71,13 @@ class Sources:
         path = settings.cache_dir / "wiki" / f"{hashlib.sha256(raw.encode()).hexdigest()}.json"
         if self.use_cache and path.exists():
             return json.loads(path.read_text())
-        for attempt in range(4):
-            r = await self.http.get(url, params=params)
-            if r.status_code not in (429, 500, 502, 503) or attempt == 3:
-                break
-            await asyncio.sleep(2 ** attempt)
+        async with self._turn:      # one request at a time, as Wikimedia asks
+            for attempt in range(5):
+                r = await self.http.get(url, params=params)
+                if r.status_code not in (429, 500, 502, 503) or attempt == 4:
+                    break
+                wait = r.headers.get("retry-after", "")
+                await asyncio.sleep(min(int(wait) if wait.isdigit() else 2 ** attempt, 30) + 0.5)
         r.raise_for_status()
         data = r.json()
         if self.use_cache and "error" not in data:
