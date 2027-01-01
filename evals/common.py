@@ -78,13 +78,13 @@ def corrupt(text: str, rng: random.Random) -> list[tuple[str, str]]:
     return out
 
 
-async def judge(llm: LLM, models: list[str], texts: list[str], calls: list[Call], size: int = 25) -> list[dict]:
+async def judge(llm: LLM, models: list[str], texts: list[str], calls: list[Call], size: int = 35) -> list[dict]:
     """Batched, because strong models allow few free calls a day. A missing answer is 'unsure'."""
     out = []
     for i in range(0, len(texts), size):
         chunk = texts[i:i + size]
         items = "\n".join(f"{j}. {json.dumps(t, ensure_ascii=False)}" for j, t in enumerate(chunk, 1))
-        r, model = await llm.json("judge", models, JUDGE.format(items=items), calls, max_tokens=8192)
+        r, model = await llm.json("judge", models, JUDGE.format(items=items), calls, max_tokens=16384)
         rows = r.get("results", []) if isinstance(r, dict) else r
         got = {int(x["id"]): x for x in rows if isinstance(x, dict) and str(x.get("id", "")).isdigit()}
         out += [{"true": "unsure", "safe": False, "good": False, "why": "no answer"} | got.get(j, {}) | {"judge": model}

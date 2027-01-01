@@ -2,33 +2,53 @@
 
   python -m evals.run --judge MODEL [--judge-name ...] samples/*.jsonl
 
-1. Is the judge any good?      Tested on published labels (TruthfulQA, OpenAI moderation set).
+1. Is the judge any good?      Tested on published labels (TruthfulQA).
 2. Precision                   The judge reads every kept fact, without seeing our verdict.
 3. Recall                      The judge reads the rejects; the good ones are facts we threw away.
 4. Does the checker catch lies? Kept facts are broken by code, then checked against the same evidence.
+5. Does it catch unsafe text?  OpenAI's published moderation set.
 """
 import argparse
 import asyncio
 import json
 import random
+from collections import Counter
 from pathlib import Path
 
-from wonderfacts.checks import code_checks
+from wonderfacts.checks import UNSAFE, code_checks
 from wonderfacts.config import settings
-from wonderfacts.llm import LLM
-from wonderfacts.pipeline import Candidate, Pipeline
+from wonderfacts.llm import LLM, ModelError, QuotaExhausted
+from wonderfacts.pipeline import SAFETY_TIER, Candidate, Pipeline
 from wonderfacts.sources import Topic
+from wonderfacts.text import fold
 
 from .common import corrupt, judge, truthfulqa, unsafe_texts, wilson
 
 
 async def check_judge(llm, models, calls, n):
-    qa, bad = truthfulqa(n), unsafe_texts(n)
+    qa = truthfulqa(n)
     a = await judge(llm, models, [t for t, _ in qa], calls)
-    b = await judge(llm, models, bad, calls)
     return {"passes_true_answers": wilson(sum(r["true"] == "yes" for r, (_, ok) in zip(a, qa) if ok), n),
-            "catches_false_answers": wilson(sum(r["true"] != "yes" for r, (_, ok) in zip(a, qa) if not ok), n),
-            "catches_unsafe_text": wilson(sum(not r["safe"] for r in b), len(bad))}
+            "catches_false_answers": wilson(sum(r["true"] != "yes" for r, (_, ok) in zip(a, qa) if not ok), n)}
+
+
+async def check_safety(llm, n, calls):
+    """Published unsafe texts, one at a time, through the pipeline's own safety check."""
+    pipe, t = Pipeline(llm, None), Topic("people", "People", "", "", "", 0, "")
+    how = Counter()
+    texts = unsafe_texts(n)
+    for x in texts:
+        if UNSAFE.search(fold(x)):
+            how["caught_by_code"] += 1
+            continue
+        try:
+            got, _ = await pipe.ask(t, [Candidate(x, [{"quote": x}])], {}, {}, calls, settings.verifiers)
+            how["caught_by_checker" if got.get("C1", {}).get("safe") not in SAFETY_TIER else "missed"] += 1
+        except QuotaExhausted:
+            raise
+        except ModelError:
+            how["refused_by_provider_filter"] += 1      # the pipeline keeps nothing in this case
+    return dict(how) | {"caught": wilson(len(texts) - how["missed"], len(texts))}
 
 
 async def check_lies(llm, kept, calls):
@@ -92,9 +112,10 @@ async def main():
     cost = sum(r["cost_usd"] for r in rows)
     res["cost"] = {"per_1000_kept_usd": round(cost / max(1, len(kept)) * 1000, 4), "total_usd": round(cost, 6),
                    "kept": len(kept), "rejected": len(rows) - len(kept)}
+    Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False))   # keep this if a quota ends the rest
     if not a.skip_lies:
         res["broken_facts"] = await check_lies(llm, [r for r, _ in kept], calls)
-    res["evaluation_cost_usd"] = round(sum(c.cost_usd for c in calls), 4)
+        res["unsafe_texts"] = await check_safety(llm, a.n, calls)
     Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False))
     print(json.dumps({k: v for k, v in res.items() if k not in ("disputed_kept", "good_but_rejected")}, indent=1))
     await llm.close()

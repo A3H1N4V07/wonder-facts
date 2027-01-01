@@ -18,18 +18,29 @@ rpm = 15
 extra = { reasoning_effort = "minimal" }
 price_note = "third-party price guides, Dec 2026; confirm on ai.google.dev/pricing"
 
+# Judges only. They are not part of the product, so they carry no price.
+[models."gemini-3.5-flash"]
+provider = "gemini"
+input = 0
+output = 0
+rpm = 5
+extra = { reasoning_effort = "low" }
+price_note = "judge only, not priced"
+
 [models."gemini-3-flash-preview"]
 provider = "gemini"
-input = 0.50
-output = 3.00
+input = 0
+output = 0
 rpm = 5
-price_note = "launch price, not re-confirmed; used only as the judge"
+extra = { reasoning_effort = "low" }
+price_note = "judge only, not priced"
 
 [models."gemini-3.8-flash"]
 provider = "gemini"
 input = 1.50
 output = 7.50
 rpm = 5
+extra = { reasoning_effort = "low" }
 price_note = "several third-party guides, rate from 1 Jan 2027"
 
 # Gemma has no paid tier at Google, so it is priced as if bought through OpenRouter.
