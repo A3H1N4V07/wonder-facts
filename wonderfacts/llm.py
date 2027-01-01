@@ -65,7 +65,7 @@ class LLM:
     def __init__(self, use_cache: bool = True, client: httpx.AsyncClient | None = None):
         self.reg = registry()
         self.use_cache = use_cache
-        self.http = client or httpx.AsyncClient(timeout=90)
+        self.http = client or httpx.AsyncClient(timeout=180)
         self._next: dict[str, float] = {}
         self._lock = asyncio.Lock()
 
