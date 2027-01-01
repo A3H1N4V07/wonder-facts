@@ -5,7 +5,7 @@ import json
 import sys
 
 from .catalogue import Catalogue
-from .llm import LLM
+from .llm import LLM, ModelError
 from .pipeline import Pipeline
 from .sources import Sources
 
@@ -30,7 +30,11 @@ async def main():
         llm, src = LLM(use_cache=not a.fresh), Sources(use_cache=not a.fresh)
         out = open(a.out, "w") if a.out else None
         for t in a.topics:
-            run = await Pipeline(llm, src, cat).run(t, a.passes)
+            try:
+                run = await Pipeline(llm, src, cat).run(t, a.passes)
+            except ModelError as e:
+                print(f"\n{t}: skipped, {e}", file=sys.stderr)
+                continue
             if cat:
                 await cat.store(run)
             s = run.summary()
