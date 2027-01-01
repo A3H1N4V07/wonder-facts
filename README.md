@@ -2,7 +2,9 @@
 
 Give it a topic. It returns short facts that are checked to be true, safe and fun for readers aged 6 to 12, and serves them from a catalogue that never shows one reader the same fact twice.
 
-> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: deployment, a rerun of the model benchmark, a judge from a second company, and the design note.
+> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: a rerun of the model benchmark, a judge from a second company, and the design note.
+
+**Live demo:** https://wonder-facts-u9wd.onrender.com (free plan; the first visit after a quiet spell can take about a minute)
 
 ## Run it
 
