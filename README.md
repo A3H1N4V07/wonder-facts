@@ -2,7 +2,7 @@
 
 Give it a topic. It returns short facts that are checked to be true, safe and fun for readers aged 6 to 12, and serves them from a catalogue that never shows one reader the same fact twice.
 
-> **Status: in progress.** The pipeline, catalogue, API and web page are built and tested with stand-in models. Runs against live models, the sample output, the evaluation, the model benchmark and the deployment are still to come. No quality or cost figure is claimed until it has been measured.
+> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: deployment, a rerun of the model benchmark, a judge from a second company, and the design note.
 
 ## Run it
 
@@ -34,7 +34,8 @@ python -m wonderfacts run octopus Mercury godzilla --out samples/facts.jsonl
 4. **Check for free** in code: length, one sentence, blocked words, and every number must be in the cited source.
 5. **Look for repeats** by meaning, then let the checker decide whether a look-alike makes the same point.
 6. **Check** all survivors in one call to a second model. No answer, or "unsure", is never a pass.
-7. **Rank** and store, with evidence, check results, models and cost.
+7. **Look once more without the source**, because a quote can mislead its reader. Facts that seem wrong are dropped.
+8. **Rank** and store, with evidence, check results, models and cost.
 
 A fetch never calls a model. One SQL statement picks the best unseen facts and marks them as seen.
 
@@ -46,6 +47,26 @@ A fetch never calls a model. One SQL statement picks the best unseen facts and m
 | `GET /api/facts?topic=&reader=&age=6-8&safety=strict&n=5` | Fetch facts for one reader |
 | `GET /api/facts/{id}/audit` | Evidence, check results, models, cost and history |
 | `POST /api/facts/{id}/pull {"reason"}` | Remove a fact everywhere (needs `X-Admin-Token`) |
+
+## Quality, measured
+
+Measured on 12 topics that were not used to tune anything (`evals/round3_topics.jsonl`, `evals/round3.json`). The judge is Gemini 3 Flash, which the pipeline does not use. Intervals are 95%.
+
+| | Result |
+|---|---|
+| Kept facts the judge calls true and safe, from memory | 66 of 79, 83.5% (74% to 90%) |
+| The same, after disputed facts are judged again with their source in view | 79 of 79 (95% to 100%) |
+| Kept facts judged unsafe | 0 of 79 |
+| Good facts we kept (recall, from the stricter judgement) | 66 of 103, 64% (54% to 73%) |
+| Cost per 1,000 kept, at paid list prices | $0.46 |
+
+**Read the first two rows together.** The judge's memory can be out of date, so 83.5% may be too low. The second ruling only shows that a fact matches its source, not that the source is right, so 100% is too high. The truth lies between them.
+
+How far the judge can be trusted: on 100 published TruthfulQA answers it passed 49 of 50 true ones and caught 50 of 50 false ones. In the second ruling it caught 15 of 15 facts broken by code and upheld 15 of 15 intact ones. The judge and the pipeline are both Google models, so they may share blind spots.
+
+Most good facts we lose fail our "fun" check, which is set to be strict.
+
+Model prices come from third-party price guides (see `models.toml`) and need confirming on Google's own page.
 
 ## Fetch latency, measured
 
@@ -70,6 +91,9 @@ The database name must contain "test", because its tables are emptied.
 
 ## Known limits
 
+- A topic that keeps few facts costs more than $0.50 per 1,000: Titanic kept 2 and cost $1.25 per 1,000.
+- A new topic can take a minute when Wikipedia limits requests from a shared address.
+- The last look sometimes drops a true fact because the model's knowledge is old.
 - One source per fact. If Wikipedia is wrong, the pipeline can be wrong too.
 - A name with two wrong letters, such as "octupos", may not match until it has been run once.
 - On a free model key the daily quota, not the code, limits how many topics can run.
