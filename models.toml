@@ -48,14 +48,14 @@ price_note = "several third-party guides, rate from 1 Jan 2027"
 provider = "gemini"
 input = 0.075
 output = 0.23
-rpm = 15
+rpm = 3    # the free tier allows 16,000 input tokens a minute, about 3 long prompts
 price_note = "OpenRouter rate listed by benchlm.ai, Dec 2026; other listings are lower"
 
 [models."gemma-4-31b-it"]
 provider = "gemini"
 input = 0.09
 output = 0.34
-rpm = 15
+rpm = 3    # the free tier allows 16,000 input tokens a minute, about 3 long prompts
 price_note = "highest of three third-party OpenRouter listings, Dec 2026"
 
 [embeddings."gemini-embedding-001"]

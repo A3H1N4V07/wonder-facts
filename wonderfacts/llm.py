@@ -166,8 +166,10 @@ class LLM:
             if r.status_code == 200:
                 return r.json(), attempt, time.monotonic() - t0
             if r.status_code == 429:
-                if "PerDay" in r.text or attempt == 4:
+                if "PerDay" in r.text:
                     raise QuotaExhausted(f"{model}: free quota used up")
+                if attempt == 4:
+                    raise QuotaExhausted(f"{model}: still over the per-minute limit after {attempt} tries")
                 m = re.search(r'"retryDelay":\s*"(\d+)', r.text)
                 await asyncio.sleep(min(int(m.group(1)) + 1 if m else 5 * 2 ** attempt, 65))
             elif r.status_code >= 500 and attempt < 4:
