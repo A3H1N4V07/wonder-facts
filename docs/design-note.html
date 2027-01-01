@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Wonder Facts: design note</title><style>
+@page{size:A4;margin:13mm 16mm 11mm}
+body{font:9.7pt/1.42 Inter,"Helvetica Neue",Arial,sans-serif;color:#17252b;margin:0}
+h1{font-size:19pt;margin:0 0 2px;letter-spacing:-.02em}h2{font-size:12.5pt;margin:13px 0 4px;color:#0b5d4f;break-after:avoid}
+p{margin:0 0 6px}ul{margin:2px 0 6px;padding-left:16px}li{margin-bottom:2.5px}.sub{color:#56686f;margin-bottom:8px}
+table{border-collapse:collapse;width:100%;margin:5px 0 8px;font-size:8.8pt;break-inside:avoid}th,td{text-align:left;vertical-align:top;padding:3.5px 7px;border-bottom:1px solid #d5dfe0}
+th{background:#eef4f3;font-weight:600}td.n,th.n{text-align:right;white-space:nowrap}tr.t td{font-weight:700;border-top:1.5px solid #17252b}
+code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:auto;margin:4px 0 2px;break-inside:avoid}a{color:#0b6e5d}
+</style></head><body>
+<h1>Wonder Facts: design note</h1>
+<p class="sub">Checked fun facts for readers aged 6 to 12. Live: <a href="https://wonder-facts-u9wd.onrender.com">wonder-facts-u9wd.onrender.com</a> · Code: <a href="https://github.com/A3H1N4V07/wonder-facts">github.com/A3H1N4V07/wonder-facts</a></p>
+<p><b>In short.</b> Facts are written from numbered source sentences, never from a model's memory, and pass seven checks. A fetch never calls a model: it is one indexed read and one small write in PostgreSQL. On 12 topics that were not used for tuning, a kept fact cost <b>$0.46 per 1,000</b> at list prices, and <b>83.5%</b> of kept facts passed a strict judge working from memory. When the 13 rejected facts were judged again with their source in view, all 13 stood. At full scale I estimate about <b>$2,700 a month</b> to serve, plus <b>$1,400</b> while the catalogue grows by 100,000 facts a day.</p>
+
+<h2>How it fits together</h2>
+<svg viewBox="0 0 900 392" font-family="Inter,Arial,sans-serif" font-size="12.5" role="img" aria-label="Part 1 turns a topic into checked facts through resolve, write, check and rank steps and stores them. Part 2 serves them from PostgreSQL.">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#3d5259"/></marker></defs>
+<g fill="#f3f8f7" stroke="#c9d8d6"><rect x="1" y="1" width="898" height="196" rx="10"/><rect x="1" y="234" width="898" height="157" rx="10"/></g>
+<g font-weight="700" fill="#0b5d4f" font-size="13"><text x="14" y="21">Part 1: generate and verify (background worker)</text><text x="556" y="254">Part 2: store and fetch</text></g>
+<g fill="#fff" stroke="#3d5259"><rect x="14" y="36" width="150" height="62" rx="7"/><rect x="196" y="36" width="150" height="62" rx="7"/><rect x="560" y="36" width="150" height="62" rx="7"/></g>
+<g fill="#fff3cd" stroke="#b28704"><rect x="378" y="36" width="150" height="62" rx="7"/><rect x="560" y="122" width="150" height="62" rx="7"/><rect x="378" y="122" width="150" height="62" rx="7"/></g>
+<g fill="#fff" stroke="#3d5259"><rect x="742" y="36" width="144" height="62" rx="7"/><rect x="196" y="122" width="150" height="62" rx="7"/></g>
+<g text-anchor="middle" fill="#17252b"><g font-weight="700"><text x="89" y="57">1 Resolve topic</text><text x="271" y="57">2 Pick passages</text><text x="453" y="57">3 Write facts</text><text x="635" y="57">4 Code checks</text><text x="814" y="57">5 Find look-alikes</text><text x="635" y="143">6 Check all seven</text><text x="453" y="143">7 Look again</text><text x="271" y="143">8 Rank, keep ≤ 10</text></g>
+<g font-size="11" fill="#43575e"><text x="89" y="73">Wikipedia + Wikidata</text><text x="89" y="88">one meaning, one revision</text><text x="271" y="73">plain scoring</text><text x="271" y="88">numbered sentences</text><text x="453" y="73">model A cites</text><text x="453" y="88">sentence numbers</text><text x="635" y="73">length, words, every</text><text x="635" y="88">number in the source</text><text x="814" y="73">meaning, or wording</text><text x="814" y="88">if quota runs out</text><text x="635" y="159">model B, one call</text><text x="635" y="174">sees claim + evidence</text><text x="453" y="159">model B, without</text><text x="453" y="174">the evidence</text><text x="271" y="159">rejects stay in the</text><text x="271" y="174">output, with reasons</text></g></g>
+<g stroke="#3d5259" fill="none" stroke-width="1.4" marker-end="url(#a)"><path d="M164 67H194"/><path d="M346 67H376"/><path d="M528 67H558"/><path d="M710 67H740"/><path d="M814 98V153H712"/><path d="M560 153H530"/><path d="M378 153H348"/><path d="M271 184V266"/></g>
+<text x="280" y="220" font-size="11.5" fill="#43575e">store: refused if it repeats a fact, live or pulled</text>
+<g fill="#fff" stroke="#3d5259"><rect x="14" y="290" width="140" height="62" rx="7"/><rect x="742" y="290" width="144" height="62" rx="7"/></g>
+<g fill="#e3f1ee" stroke="#0b6e5d"><rect x="186" y="268" width="330" height="112" rx="7"/></g>
+<g fill="#fff" stroke="#3d5259"><rect x="556" y="290" width="150" height="62" rx="7"/></g>
+<g text-anchor="middle" fill="#17252b"><text x="84" y="311" font-weight="700">Queue</text><text x="351" y="288" font-weight="700">PostgreSQL</text><text x="631" y="311" font-weight="700">Fetch API</text><text x="814" y="311" font-weight="700">Reader</text>
+<g font-size="11" fill="#43575e"><text x="84" y="328">one job per topic,</text><text x="84" y="343">visitors first</text><text x="351" y="306">names + typos · shelf (facts in order, live only)</text><text x="351" y="323">seen (reader, fact)</text><text x="351" y="340">evidence, checks, cost · events · vectors</text><text x="351" y="366">a pull removes the fact from the shelf at once</text><text x="631" y="328">match, filter, mark seen</text><text x="631" y="343">no model call</text><text x="814" y="328">topic, age band,</text><text x="814" y="343">safety level</text></g></g>
+<g stroke="#3d5259" fill="none" stroke-width="1.4" marker-end="url(#a)"><path d="M742 312H708"/><path d="M706 334H740"/><path d="M556 312H518"/><path d="M516 334H554"/><path d="M84 290V100"/><path d="M631 352V386H84V354" stroke-dasharray="4 3"/></g>
+<text x="92" y="220" font-size="11.5" fill="#43575e">next topic</text><text x="522" y="381" font-size="11" fill="#43575e">unknown topic</text>
+</svg>
+<p class="sub">Yellow steps call a model. Model A is Gemini 3.1 Flash-Lite, model B is Gemini 3.5 Flash-Lite, embeddings are gemini-embedding-001.</p>
+
+<h2>Part 1: why it is built this way</h2>
+<ul>
+<li><b>Source first.</b> The writer cites sentence numbers, and the code copies the quote. So a quote cannot be invented, and each fact points to a fixed Wikipedia revision that an auditor can open.</li>
+<li><b>Free checks before paid ones.</b> Code rejects wrong length, blocked words, vague openings and any number that is not in the cited source. In tests it caught 20 of 21 facts whose numbers I had changed by program.</li>
+<li><b>Batched calls.</b> One call checks every candidate. A topic needs three model calls, however many facts it yields. No answer, or "unsure", is never a pass.</li>
+<li><b>A last look without the evidence.</b> The first evaluation showed that a quote can mislead its reader: "Cattle have the largest total weight of any animal" looked supported. The last look caught 4 of the 6 errors found there and adds $0.03 per 1,000 facts.</li>
+<li><b>Hard topics.</b> An ambiguous name takes the meaning with the most Wikipedia language editions, and offers the others. Wikidata says whether a topic is fiction, a belief or a living person, and each gets extra rules. If no article clearly matches, the answer is no facts.</li>
+<li><b>Comparable reruns.</b> Temperature is 0, passages are chosen by plain scoring, and a fact that is already stored is reused. Wording still varies a little between runs.</li>
+</ul>
+<table><tr><th>Where the money goes (12 topics, 79 kept)</th><th class="n">Write</th><th class="n">Check</th><th class="n">Last look</th><th class="n">Embeddings</th><th class="n">Total</th></tr>
+<tr><td>USD per 1,000 kept facts, rejects and retries included</td><td class="n">0.239</td><td class="n">0.196</td><td class="n">0.025</td><td class="n">0.005</td><td class="n"><b>0.464</b></td></tr></table>
+<p><b>Throughput.</b> 100,000 kept facts a day is about 15,000 topics, or 32 model calls a minute, so one or two workers are enough on a paid key. The free key used here cannot reach it.</p>
+
+<table><tr><th>Why these models (early benchmark, 5 topics)</th><th class="n">Kept / written</th><th class="n">USD per 1,000</th><th>Decision</th></tr>
+<tr><td>Writer: Gemini 3.1 Flash-Lite</td><td class="n">51 / 58</td><td class="n">0.30</td><td><b>Used.</b> Most facts kept, and no topic failed</td></tr>
+<tr><td>Writer: Gemma 4 31B</td><td class="n">44 / 45</td><td class="n">0.17</td><td>Best and cheapest, but about 42 s a call; 2 of 5 topics failed</td></tr>
+<tr><td>Writer: Gemini 3.5 Flash-Lite</td><td class="n">29 / 38</td><td class="n">0.47</td><td>Fewer facts for more money</td></tr>
+<tr><td>Writer: Gemini 3.8 Flash</td><td class="n">18 / 21</td><td class="n">1.21</td><td>Over the cost limit; 3 of 5 topics failed</td></tr></table>
+<p>As checker, 3.5 Flash-Lite wrongly rejected 12 of 80 untouched facts and caught 62 of 80 given the wrong evidence. 3.1 Flash-Lite scored 22 and 48, though it caught slightly more changed wordings (58 against 54 of 63). Failures came from an overloaded free tier, and these runs predate the last look, so the benchmark needs a rerun. Gemma 4 31B on a paid host is the first thing to try.</p>
+
+<h2>Part 2: how a fetch works</h2>
+<ul>
+<li><b>Match.</b> Names are folded to one form ("The Volcanoes" becomes "volcano"). Wikidata aliases and Wikipedia redirects supply synonyms, so "cow" finds cattle. Typos use a table of every name with one letter missing, which makes a misspelling an index lookup. A wider search runs only if that fails.</li>
+<li><b>Order and filter.</b> The <code>shelf</code> table holds only what a fetch needs: topic, score, age and safety, already in order. Evidence and vectors are kept elsewhere, so they never slow a reader down.</li>
+<li><b>Never twice.</b> One SQL statement picks unseen facts and marks them as seen. The primary key on reader and fact decides races: ten simultaneous requests never shared a fact in tests, and none was repeated in 39,600 load-test requests.</li>
+<li><b>Unknown topic.</b> The reader gets an answer at once ("we are making some now"), and the topic joins the queue.</li>
+<li><b>Repeats.</b> The nearest stored facts are found by vector, and the checker decides if they make the same point, because "two hearts" and "three hearts" look alike but are not. Stores take turns, so two runs cannot both add one fact.</li>
+<li><b>Pulling a fact.</b> It leaves the shelf in one transaction, so the next fetch no longer has it. There is no cache of facts to clear. The reason, person and time are kept, and so is the text, so the same mistake cannot return in other words.</li>
+</ul>
+<table><tr><th>Fetch latency, measured at the server</th><th class="n">p50</th><th class="n">p95</th><th class="n">p99</th></tr>
+<tr><td>800 requests a second</td><td class="n">1.9 ms</td><td class="n">3.5 ms</td><td class="n">22.5 ms</td></tr>
+<tr><td>1,100 requests a second</td><td class="n">3.2 ms</td><td class="n">8.9 ms</td><td class="n">17.7 ms</td></tr>
+<tr><td>1,400 requests a second</td><td class="n">8.5 ms</td><td class="n">31.0 ms</td><td class="n">50.2 ms</td></tr></table>
+<p>Test: 2 million synthetic facts, 40,000 topics, 5 million seen rows and 5% misspelt topics. Requests started on a fixed clock for 11 seconds per rate. The database, two API processes and the load generator shared one 4-core machine. <b>2,000 a second and 50 million facts are not tested.</b></p>
+
+<h2>Growing to 50 million facts</h2>
+<p>Row sizes below were measured on the prototype, then multiplied.</p>
+<table><tr><th>Data at 50 million facts, 1 million topics</th><th class="n">Bytes per row</th><th class="n">Size</th><th>Where it lives</th></tr>
+<tr><td>Facts, shelf, names and typos</td><td class="n">104 to 216</td><td class="n">24 GB</td><td>Serving database, fits in memory</td></tr>
+<tr><td>Vectors and their index</td><td class="n">1,441</td><td class="n">72 GB</td><td>Separate database, used only when storing</td></tr>
+<tr><td>Evidence and check results</td><td class="n">1,235</td><td class="n">62 GB</td><td>Separate database</td></tr>
+<tr><td>Seen history, one row per fact as built</td><td class="n">84</td><td class="n">327 GB a month</td><td>Serving database: <b>the real scaling problem</b></td></tr></table>
+<p><b>Reading history outgrows the facts.</b> I assume the average load is a quarter of the peak, with 3 facts a fetch: 130 million new rows a day. At scale I would keep one row per reader and topic, holding a bitmap of the facts seen. That is at most one row per fetch, about 104 GB a month or less, and it stops growing when a reader returns to a topic. Each fact belongs to one topic, so the promise still holds. <b>This is designed, not built.</b></p>
+<p>Other steps, in order: split vectors and evidence into their own database; read Wikipedia from its published dumps, because its API slows a busy client; partition history by reader (16 partitions exist already), then shard by reader if one primary is not enough.</p>
+
+<h2>Monthly cost at that scale</h2>
+<table><tr><th>Item</th><th>Size</th><th class="n">USD a month</th></tr>
+<tr><td>Serving database, with a standby</td><td>2 × db.r7g.2xlarge (8 CPU, 64 GB)</td><td class="n">1,396</td></tr>
+<tr><td>Its storage after one year, with the bitmap</td><td>1.3 TB, stored twice</td><td class="n">299</td></tr>
+<tr><td>Vector and evidence database</td><td>db.r7g.xlarge + 135 GB</td><td class="n">365</td></tr>
+<tr><td>API servers</td><td>4 × c7g.xlarge</td><td class="n">423</td></tr>
+<tr><td>Worker, load balancer, network out</td><td>1 × c7g.xlarge, about 1 TB out</td><td class="n">249</td></tr>
+<tr class="t"><td>Serving</td><td></td><td class="n">2,732</td></tr>
+<tr><td>Making 100,000 facts a day</td><td>3 million × $0.464 per 1,000</td><td class="n">1,393</td></tr>
+<tr class="t"><td>While the catalogue grows</td><td></td><td class="n">4,125</td></tr></table>
+<p>This is an estimate. Server prices are AWS on-demand rates in N. Virginia from public price trackers; storage, balancer and network rates are from memory; model prices are from third-party guides. All need confirming. Filling 50 million facts at 100,000 a day takes <b>500 days</b> and about <b>$23,200</b> in model calls.</p>
+
+<h2>Trade-offs</h2>
+<table><tr><th>Choice</th><th>What it gives</th><th>What it costs</th></tr>
+<tr><td>PostgreSQL for everything</td><td>One transaction covers storing, pulling and history. One thing to run.</td><td>History writes will need sharding before a key-value store would.</td></tr>
+<tr><td>Mark facts as seen when sent</td><td>A hard "never twice".</td><td>If the reply is lost on the way, that reader misses those facts.</td></tr>
+<tr><td>One source, Wikipedia</td><td>Cheap, broad, openly licensed, with fixed revisions.</td><td>If it is wrong, so are we. A second source is the best next step for truth.</td></tr>
+<tr><td>Strict checks</td><td>Few bad facts reach children.</td><td>We kept 64% of the good ones. The fun check loses the most.</td></tr>
+<tr><td>Small models, one batch</td><td>Within the cost limit.</td><td>Less knowledge: the last look sometimes rejects a true fact because its memory is old.</td></tr>
+<tr><td>256-number vectors</td><td>Far less storage than full size.</td><td>Slightly weaker matching, so the checker has the final say.</td></tr></table>
+
+<h2>What does not work yet</h2>
+<ul>
+<li><b>Truth is not good enough to trust blindly.</b> The strict judge rejected 13 of 79 kept facts. Judged again with the source in view, all 13 stood. That shows they match Wikipedia, not that Wikipedia is right. The judge is also a Google model.</li>
+<li><b>Topics with few good facts cost too much.</b> Titanic kept 2 facts, at $1.25 per 1,000. Stopping early on weak topics would help.</li>
+<li><b>Fifty facts per topic is not reached.</b> One run keeps 6 to 8 on average. Later parts of an article can be read by command, but the worker does not do so by itself, and short articles will need more sources.</li>
+<li><b>Two wrong letters</b> in a name ("octupos") may not match until that spelling has been run once.</li>
+</ul>
+<p class="sub" style="margin-top:8px">AI use: Claude (Claude Code) was used to analyse the brief, plan, and write the code, tests and this note. The full evaluation and benchmark files are in <code>evals/</code> and <code>bench/</code>.</p>
+</body></html>
