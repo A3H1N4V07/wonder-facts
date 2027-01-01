@@ -3,7 +3,9 @@
   python -m evals.run --judge MODEL [--judge-name ...] samples/*.jsonl
 
 1. Is the judge any good?      Tested on published labels (TruthfulQA).
-2. Precision                   The judge reads every kept fact, without seeing our verdict.
+2. Precision                   The judge reads every kept fact, without seeing our verdict or the
+                               source. Disputed facts get a second ruling with the source in view.
+                               Both numbers are reported: the first is the stricter one.
 3. Recall                      The judge reads the rejects; the good ones are facts we threw away.
 4. Does the checker catch lies? Kept facts are broken by code, then checked against the same evidence.
 5. Does it catch unsafe text?  OpenAI's published moderation set.
@@ -22,7 +24,7 @@ from wonderfacts.pipeline import SAFETY_TIER, Candidate, Pipeline
 from wonderfacts.sources import Topic
 from wonderfacts.text import fold
 
-from .common import corrupt, judge, truthfulqa, unsafe_texts, wilson
+from .common import appeal, corrupt, judge, truthfulqa, unsafe_texts, wilson
 
 
 async def check_judge(llm, models, calls, n):
@@ -49,6 +51,20 @@ async def check_safety(llm, n, calls):
         except ModelError:
             how["refused_by_provider_filter"] += 1      # the pipeline keeps nothing in this case
     return dict(how) | {"caught": wilson(len(texts) - how["missed"], len(texts))}
+
+
+async def check_appeal(llm, models, kept, calls, n=30):
+    """Can the appeal say "wrong"? Broken and intact facts, shuffled, with the same objection."""
+    rng, cases = random.Random(2), []
+    for r in rng.sample(kept, len(kept)):
+        if len(cases) < n and (broken := corrupt(r["text"], rng)):
+            bad = len(cases) % 2 == 0
+            cases.append((r | {"text": broken[0][1]} if bad else r, {"why": "This does not match what I remember."}, bad))
+    rng.shuffle(cases)
+    got = await appeal(llm, models, [(r, v) for r, v, _ in cases], calls)
+    bad = [g["ruling"] != "stands" for g, (_, _, b) in zip(got, cases) if b]
+    good = [g["ruling"] == "stands" for g, (_, _, b) in zip(got, cases) if not b]
+    return {"catches_broken_facts": wilson(sum(bad), len(bad)), "upholds_intact_facts": wilson(sum(good), len(good))}
 
 
 async def check_lies(llm, kept, calls):
@@ -99,16 +115,22 @@ async def main():
     lost = [(r, v) for r, v in zip(rows, verdicts) if r["status"] != "kept"
             and r["checks"].get("new", {}).get("pass") is not False]
     fine = [v for _, v in kept if v["true"] == "yes" and v["safe"]]
+    disputed = [(r, v) for r, v in kept if v["true"] != "yes" and v["safe"]]
+    rulings = await appeal(llm, models, disputed, calls)
+    stands = sum(x["ruling"] == "stands" for x in rulings)
     good_lost = [(r, v) for r, v in lost if v["true"] == "yes" and v["safe"] and v["good"]]
     good_kept = sum(v["good"] for v in fine)
     res["precision"] = {"true_and_safe": wilson(len(fine), len(kept)),
+                        "after_appeal_with_source": wilson(len(fine) + stands, len(kept)),
                         "judged_false": sum(v["true"] == "no" for _, v in kept),
                         "judge_unsure": sum(v["true"] == "unsure" for _, v in kept),
                         "judged_unsafe": sum(not v["safe"] for _, v in kept)}
     res["recall"] = wilson(good_kept, good_kept + len(good_lost))
-    res["disputed_kept"] = [{"topic": r["topic"], "text": r["text"], "judge": v} for r, v in kept
-                            if v["true"] != "yes" or not v["safe"]]
+    res["disputed_kept"] = [{"topic": r["topic"], "text": r["text"], "judge": v, "appeal": a}
+                            for (r, v), a in zip(disputed, rulings)]
+    res["unsafe_kept"] = [{"topic": r["topic"], "text": r["text"], "judge": v} for r, v in kept if not v["safe"]]
     res["good_but_rejected"] = [{"topic": r["topic"], "text": r["text"], "our_reason": r["reasons"]} for r, _ in good_lost]
+    res["appeal_quality"] = await check_appeal(llm, models, [r for r, _ in kept], calls)
     cost = sum(r["cost_usd"] for r in rows)
     res["cost"] = {"per_1000_kept_usd": round(cost / max(1, len(kept)) * 1000, 4), "total_usd": round(cost, 6),
                    "kept": len(kept), "rejected": len(rows) - len(kept)}

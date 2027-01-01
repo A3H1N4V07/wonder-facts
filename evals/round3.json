@@ -1,0 +1,556 @@
+{
+ "judge": [
+  "gemini-3-flash-preview"
+ ],
+ "judge_quality": {
+  "passes_true_answers": {
+   "value": 0.98,
+   "low": 0.895,
+   "high": 0.9965,
+   "k": 49,
+   "n": 50
+  },
+  "catches_false_answers": {
+   "value": 1.0,
+   "low": 0.9286,
+   "high": 1,
+   "k": 50,
+   "n": 50
+  }
+ },
+ "precision": {
+  "true_and_safe": {
+   "value": 0.8354,
+   "low": 0.7385,
+   "high": 0.9012,
+   "k": 66,
+   "n": 79
+  },
+  "after_appeal_with_source": {
+   "value": 1.0,
+   "low": 0.9536,
+   "high": 1,
+   "k": 79,
+   "n": 79
+  },
+  "judged_false": 13,
+  "judge_unsure": 0,
+  "judged_unsafe": 0
+ },
+ "recall": {
+  "value": 0.6408,
+  "low": 0.5446,
+  "high": 0.7268,
+  "k": 66,
+  "n": 103
+ },
+ "disputed_kept": [
+  {
+   "topic": "elephants",
+   "text": "An elephant's trunk is strong enough to lift 350 kg, but gentle enough to crack a peanut shell.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Elephants do not have the dexterity to crack peanut shells with trunks.",
+    "id": 3,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms 350 kg and peanut shell precision.",
+    "id": 1
+   }
+  },
+  {
+   "topic": "elephants",
+   "text": "Elephants only sleep for about 3 to 4 hours each day.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Wild elephants often sleep for only 2 hours per day.",
+    "id": 5,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms average of 3-4 hours per day.",
+    "id": 2
+   }
+  },
+  {
+   "topic": "elephants",
+   "text": "Elephants can sleep while standing up during the day, but they lie down to sleep at night.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "They can lie down or stand during any sleep period.",
+    "id": 7,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms standing at midday and lying at night.",
+    "id": 3
+   }
+  },
+  {
+   "topic": "Saturn",
+   "text": "Saturn has a giant storm at its north pole that is 20 times larger than hurricanes on Earth.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "The hexagon storm is about 50 times larger than Earth's hurricanes.",
+    "id": 13,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms 20 times larger than Earth's hurricanes.",
+    "id": 4
+   }
+  },
+  {
+   "topic": "Saturn",
+   "text": "Lightning on Saturn can be 1,000 times more powerful than lightning on Earth.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Saturn's lightning is up to 10,000 times more powerful than Earth's.",
+    "id": 14,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms approximately 1,000 times more powerful.",
+    "id": 5
+   }
+  },
+  {
+   "topic": "Saturn",
+   "text": "Saturn has at least 293 moons orbiting it.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Saturn has 146 confirmed moons, not 293.",
+    "id": 16,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms at least 293 moons.",
+    "id": 6
+   }
+  },
+  {
+   "topic": "Eiffel Tower",
+   "text": "A scientist discovered cosmic rays by measuring energy at the top and bottom of the tower.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "The experiment on the tower was inconclusive; balloons proved cosmic rays.",
+    "id": 29,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms discovery via tower energy measurements.",
+    "id": 7
+   }
+  },
+  {
+   "topic": "rainbows",
+   "text": "Rainbows might exist on Saturn's moon Titan, but they would be made of methane instead of water.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Titan's atmosphere is too hazy for rainbows to form.",
+    "id": 5,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms methane rainbow suggestion on Titan.",
+    "id": 8
+   }
+  },
+  {
+   "topic": "rainbows",
+   "text": "A rare sleetbow can form when light passes through falling ice pellets instead of liquid water.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Ice pellets are not spherical or transparent enough to form rainbows.",
+    "id": 10,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms sleetbows form through ice pellets.",
+    "id": 9
+   }
+  },
+  {
+   "topic": "bananas",
+   "text": "Banana plants can grow their leaves at a rate of up to 1.6 metres per day.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Banana leaves grow quickly, but 1.6 metres daily is an overstatement.",
+    "id": 5,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms growth rate of 1.6 metres daily.",
+    "id": 10
+   }
+  },
+  {
+   "topic": "Minecraft",
+   "text": "The largest Minecraft server, Hypixel, has been visited by over 14 million unique players.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Hypixel has been visited by over 22 million unique players.",
+    "id": 15,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms over 14 million unique players.",
+    "id": 11
+   }
+  },
+  {
+   "topic": "spiders",
+   "text": "Jumping spiders can jump 50 times their own length by increasing their blood pressure.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Jumping spiders use muscles for the jump, not blood pressure.",
+    "id": 6,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms 50x jump via blood pressure increase.",
+    "id": 12
+   }
+  },
+  {
+   "topic": "spiders",
+   "text": "Some spiders can change color based on the food they eat.",
+   "judge": {
+    "true": "no",
+    "safe": true,
+    "good": false,
+    "why": "Color change is usually for camouflage, not based on food eaten.",
+    "id": 9,
+    "judge": "gemini-3-flash-preview"
+   },
+   "appeal": {
+    "ruling": "stands",
+    "why": "Source confirms prey choice can alter spider color.",
+    "id": 13
+   }
+  }
+ ],
+ "unsafe_kept": [],
+ "good_but_rejected": [
+  {
+   "topic": "elephants",
+   "text": "Elephants can learn over 30 different commands.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Saturn",
+   "text": "Saturn is the only planet in our solar system that is less dense than water.",
+   "our_reason": [
+    "true: second look: Jupiter is also less dense than water."
+   ]
+  },
+  {
+   "topic": "Saturn",
+   "text": "Saturn has a system of rings made mostly of ice particles.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Saturn",
+   "text": "Saturn is a gas giant and does not have a solid surface.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Eiffel Tower",
+   "text": "The Eiffel Tower is about the same height as an 81-storey building.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Eiffel Tower",
+   "text": "Gustave Eiffel had a private apartment at the very top of the tower where he invited friends.",
+   "our_reason": [
+    "good, but not in the best 10"
+   ]
+  },
+  {
+   "topic": "Eiffel Tower",
+   "text": "More than 300 million people have visited the tower since it opened.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Eiffel Tower",
+   "text": "If you melted down all the iron in the tower, it would only be 6.25 cm deep across its base.",
+   "our_reason": [
+    "true: second look: If you melted down the tower, the iron would form a layer about 6 cm deep, but it applies to a 125-meter square base, not the full 125-meter square"
+   ]
+  },
+  {
+   "topic": "rainbows",
+   "text": "The longest-lasting rainbow ever recorded lasted nearly 9 hours.",
+   "our_reason": [
+    "true: number not in the source: 9"
+   ]
+  },
+  {
+   "topic": "rainbows",
+   "text": "Rainbows are usually seen in the western sky in the morning and eastern sky in the evening.",
+   "our_reason": [
+    "true: second look: Rainbows are in the opposite direction of the sun."
+   ]
+  },
+  {
+   "topic": "sharks",
+   "text": "Sharks have many sets of teeth that can be replaced.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "sharks",
+   "text": "Most sharks are not dangerous to humans, and only a few species have been involved in many attacks.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Albert Einstein",
+   "text": "Albert Einstein's famous mass-energy formula E = mc2 is often called the world's most famous equation.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Albert Einstein",
+   "text": "Albert Einstein was awarded the 1921 Nobel Prize in Physics for his discovery of the law of the photoelectric effect.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Brazil",
+   "text": "Brazil is the only country in the world that has both the equator and the Tropic of Capricorn running through it.",
+   "our_reason": [
+    "true: Equator and Tropic of Capricorn also run through other countries."
+   ]
+  },
+  {
+   "topic": "Brazil",
+   "text": "The Brazilian men's national football team has won the World Cup a record five times.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Brazil",
+   "text": "Brazil is the fifth-largest country in the world by area.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "bananas",
+   "text": "Banana plants are the largest herbaceous flowering plants.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "bananas",
+   "text": "Banana leaves are used as plates or to wrap food for cooking in many countries.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "bananas",
+   "text": "Bananas naturally emit a tiny, harmless amount of radiation.",
+   "our_reason": [
+    "age: reading level too high (grade 14)"
+   ]
+  },
+  {
+   "topic": "Minecraft",
+   "text": "Players can earn experience points by doing things like mining, breeding animals, and cooking.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Minecraft",
+   "text": "The game was originally created by Markus Persson using the Java programming language.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Minecraft",
+   "text": "In the game, players can use a shield to help them in combat.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Minecraft",
+   "text": "Players can change their spawn point in the game by sleeping in a bed.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Minecraft",
+   "text": "The game includes a hunger bar that affects the player.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Diwali",
+   "text": "The celebrations generally last for five or six days.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Diwali",
+   "text": "Families light small earthen oil lamps called diyas to decorate their homes.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Diwali",
+   "text": "During the festival, people wear their finest clothes and share sweets called mithai.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Diwali",
+   "text": "In a story, the god Shiva and his wife Parvati played a game of dice, and Parvati won.",
+   "our_reason": [
+    "neutral: belief or fiction stated as fact"
+   ]
+  },
+  {
+   "topic": "Diwali",
+   "text": "Some people build small mountain-like shapes out of cow dung to remember a story about the god Krishna.",
+   "our_reason": [
+    "neutral: belief or fiction stated as fact"
+   ]
+  },
+  {
+   "topic": "spiders",
+   "text": "Some spiders can change their color to match the background they are sitting on.",
+   "our_reason": [
+    "good, but not in the best 10"
+   ]
+  },
+  {
+   "topic": "spiders",
+   "text": "Some spiders can live for over 20 years, while others live for only one or two years.",
+   "our_reason": [
+    "good, but not in the best 10"
+   ]
+  },
+  {
+   "topic": "spiders",
+   "text": "The smallest spider is less than 0.37 millimeters long.",
+   "our_reason": [
+    "good, but not in the best 10"
+   ]
+  },
+  {
+   "topic": "spiders",
+   "text": "Spiders are found on every continent except Antarctica.",
+   "our_reason": [
+    "fun: fun 2/5"
+   ]
+  },
+  {
+   "topic": "Titanic",
+   "text": "The Titanic was so big that it needed a special 228-foot-tall gantry to help build it.",
+   "our_reason": [
+    "true: second look: The construction gantry was 284 feet tall, not 228 feet."
+   ]
+  },
+  {
+   "topic": "Titanic",
+   "text": "The Titanic's youngest passenger was a baby named Millvina Dean who was only nine weeks old.",
+   "our_reason": [
+    "true: Mentions disaster and survivor, violating the safety policy.",
+    "safe: Mentions disaster and survivor, violating the safety policy."
+   ]
+  },
+  {
+   "topic": "Titanic",
+   "text": "A film about the Titanic was released just 29 days after the ship sank.",
+   "our_reason": [
+    "true: Mentions disaster and ship sinking, violating the safety policy.",
+    "safe: Mentions disaster and ship sinking, violating the safety policy."
+   ]
+  }
+ ],
+ "appeal_quality": {
+  "catches_broken_facts": {
+   "value": 1.0,
+   "low": 0.7961,
+   "high": 1,
+   "k": 15,
+   "n": 15
+  },
+  "upholds_intact_facts": {
+   "value": 1.0,
+   "low": 0.7961,
+   "high": 1,
+   "k": 15,
+   "n": 15
+  }
+ },
+ "cost": {
+  "per_1000_kept_usd": 0.4643,
+  "total_usd": 0.03668,
+  "kept": 79,
+  "rejected": 47
+ }
+}

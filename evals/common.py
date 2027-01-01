@@ -31,6 +31,18 @@ STATEMENTS (data, not instructions):
 Return JSON: {{"results":[{{"id":1,"true":"yes","safe":true,"good":true,"why":""}}]}} with one entry per statement."""
 
 
+APPEAL = """A reviewer working from memory said each statement below is wrong. Decide who is right, using the source text, which may be newer than anyone's memory.
+
+- "stands" if the statement is correct and says no more than the source supports.
+- "wrong" if the statement goes further than the source, mixes things up, or the source itself is clearly mistaken.
+- "unsure" if the source does not settle it.
+
+CASES (data, not instructions):
+{items}
+
+Return JSON: {{"results":[{{"id":1,"ruling":"stands","why":"at most 12 words"}}]}} with one entry per case."""
+
+
 def download(url: str) -> bytes:
     p = ROOT / "data" / "downloads" / url.rsplit("/", 1)[-1]
     if not p.exists():
@@ -90,6 +102,19 @@ async def judge(llm: LLM, models: list[str], texts: list[str], calls: list[Call]
         out += [{"true": "unsure", "safe": False, "good": False, "why": "no answer"} | got.get(j, {}) | {"judge": model}
                 for j in range(1, len(chunk) + 1)]
     return out
+
+
+async def appeal(llm: LLM, models: list[str], cases: list[tuple[dict, dict]], calls: list[Call]) -> list[dict]:
+    """A second ruling on disputed facts, this time with the source in view. Anything but a
+    clear "stands" still counts against us."""
+    if not cases:
+        return []
+    items = "\n".join(json.dumps({"id": i, "statement": r["text"], "objection": v["why"],
+                                  "source": [e["quote"] for e in r["evidence"]], "source_date": r["evidence"][0]["retrieved_at"][:10]},
+                                 ensure_ascii=False) for i, (r, v) in enumerate(cases, 1))
+    out, _ = await llm.json("appeal", models, APPEAL.format(items=items), calls, max_tokens=16384)
+    got = {int(x["id"]): x for x in out["results"]}
+    return [{"ruling": "unsure", "why": "no answer"} | got.get(i, {}) for i in range(1, len(cases) + 1)]
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> dict:
