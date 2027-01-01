@@ -66,7 +66,7 @@ async def test_kept_fact_has_evidence_checks_and_cost():
     (c,) = r.kept
     assert c.evidence[0]["quote"] == SRC[0]
     assert set(c.checks) == {"true", "safe", "fun", "age", "clear", "neutral", "new"}
-    assert r.lines()[0]["cost_usd"] == pytest.approx(0.002) and r.lines()[0]["rank"] == 1
+    assert r.lines()[0]["cost_usd"] == pytest.approx(0.003) and r.lines()[0]["rank"] == 1
 
 
 @pytest.mark.parametrize("bad,check", [({"true": "no"}, "true"), ({"true": "unsure"}, "true"), ({"safe": "no"}, "safe"),
@@ -112,7 +112,7 @@ async def test_no_article_and_unsafe_topic_return_nothing():
 async def test_living_person_gets_the_stricter_prompt():
     llm = FakeLLM([("Octopuses have three hearts.", [1])])
     await Pipeline(llm, FakeSources(topic(source=SRC * 3, living_person=True))).run("x")
-    assert all("living person" in p for _, p in llm.prompts)
+    assert all("living person" in p for step, p in llm.prompts if step != "doubt")
 
 
 def test_topic_kind_sets_the_framing_rules():
@@ -123,3 +123,9 @@ def test_topic_kind_sets_the_framing_rules():
     assert "fictional" in notes(t)
     t.description = "Hindu god of beginnings"
     assert "religion" in notes(t)
+
+
+async def test_second_look_can_reject():
+    llm = FakeLLM([("Octopuses have three hearts.", [1]), ("An octopus has nine brains.", [2])], wrong=["C2", "C9"])
+    r = await Pipeline(llm, FakeSources(topic(source=SRC * 3))).run("octopus")
+    assert [c.text for c in r.kept] == ["Octopuses have three hearts."] and "second look" in r.rejected[0].reasons[0]

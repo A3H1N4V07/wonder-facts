@@ -19,6 +19,8 @@ class Settings:
     verifiers: list[str] = field(default_factory=lambda: _list("VERIFIER_MODELS", "gemini-3.5-flash-lite"))
     # Second opinion, only for facts the verifier is unsure about. Empty = reject them.
     escalation: list[str] = field(default_factory=lambda: _list("ESCALATION_MODELS", ""))
+    # Last look at the facts about to be kept, without showing the evidence. Empty = off.
+    doubters: list[str] = field(default_factory=lambda: _list("DOUBT_MODELS", "gemini-3.5-flash-lite"))
     embedder: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
     candidates: int = int(os.getenv("CANDIDATES", "16"))
     max_kept: int = 10

@@ -1,9 +1,10 @@
 """Part 1: a topic in, checked facts out.
 
   resolve -> write candidates -> free code checks -> find look-alikes
-          -> one batched model check -> (second opinion if unsure) -> rank
+          -> one batched model check -> (second opinion if unsure)
+          -> one last look without the evidence -> rank
 
-Two model calls per topic in the normal case. Every candidate, kept or not,
+Three model calls per topic in the normal case. Every candidate, kept or not,
 comes out with its evidence, the result of each check and its share of the cost.
 """
 import time
@@ -189,6 +190,21 @@ class Pipeline:
             for c in alive:
                 if c.status == "unsure":
                     c.fail("true", "model", "checker could not confirm it")
+            if settings.doubters:
+                await self.doubt(topic, [c for c in alive if c.status == "kept"], calls)
+
+    async def doubt(self, topic: Topic, cands: list[Candidate], calls: list[Call]) -> None:
+        """A quote can mislead its reader, so look once more without it. Costs little,
+        because the answer lists only the facts that seem wrong."""
+        if not cands:
+            return
+        prompt = prompts.DOUBT.format(title=topic.title, description=topic.description or "no description",
+                                      claims="\n".join(f"C{i}: {c.text}" for i, c in enumerate(cands, 1)))
+        out, model = await self.llm.json("doubt", settings.doubters, prompt, calls, prompts.DOUBT_SCHEMA)
+        for r in out["wrong"]:
+            n = str(r["id"]).lstrip("C")
+            if n.isdigit() and 1 <= int(n) <= len(cands):
+                cands[int(n) - 1].fail("true", model, f"second look: {r['why']}"[:160])
 
     async def ask(self, topic, cands, near, stored, calls, models, step="verify"):
         """One call checks every candidate. The checker sees the claim and its quoted
