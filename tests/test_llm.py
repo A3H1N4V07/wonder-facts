@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from wonderfacts.config import settings
-from wonderfacts.llm import LLM, QuotaExhausted
+from wonderfacts.llm import LLM, ModelError, QuotaExhausted
 
 MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
 
@@ -40,3 +40,10 @@ async def test_falls_back_when_a_daily_quota_is_gone():
     assert out["ok"] and model == MODELS[1]
     with pytest.raises(QuotaExhausted):
         await client(handler).json("x", MODELS[:1], "hi", [])
+
+
+async def test_a_cut_off_answer_is_an_error_not_a_short_answer():
+    calls = []
+    with pytest.raises(ModelError):
+        await client(lambda r: answer('{"results":[{"id":"C1"},{"id":"C2"')).json("x", MODELS[:1], "hi", calls)
+    assert len(calls) == 2 and not calls[1].cached      # tried twice, never cached

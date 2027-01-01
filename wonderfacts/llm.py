@@ -53,13 +53,12 @@ class Call:
 def parse_json(text: str):
     """Parse a model's JSON, tolerating code fences and text around it."""
     text = re.sub(r"```(?:json)?", "", text).strip()
-    decoder = json.JSONDecoder()
-    for m in re.finditer(r"[\[{]", text):
-        try:
-            return decoder.raw_decode(text[m.start():])[0]
-        except json.JSONDecodeError:
-            continue
-    raise ValueError("no JSON in model output")
+    m = re.search(r"[\[{]", text)
+    if not m:
+        raise ValueError("no JSON in model output")
+    # Only from the first bracket: trying later ones would turn a cut-off answer into a
+    # small valid piece of itself.
+    return json.JSONDecoder().raw_decode(text[m.start():])[0]
 
 
 class LLM:
@@ -131,7 +130,7 @@ class LLM:
                 out = parse_json(text)
             except ValueError:
                 if parse_try:
-                    raise ModelError(f"{model} did not return JSON")
+                    raise ModelError(f"{model} returned no complete JSON ({call.output_tokens} tokens out)")
                 continue
             if not call.cached:
                 self._write(key, {"text": text, "in": call.input_tokens, "out": call.output_tokens})
