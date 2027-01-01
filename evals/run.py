@@ -1,0 +1,104 @@
+"""Measure the pipeline. Run after `python -m wonderfacts run ... --out samples/facts.jsonl`.
+
+  python -m evals.run --judge MODEL [--judge-name ...] samples/*.jsonl
+
+1. Is the judge any good?      Tested on published labels (TruthfulQA, OpenAI moderation set).
+2. Precision                   The judge reads every kept fact, without seeing our verdict.
+3. Recall                      The judge reads the rejects; the good ones are facts we threw away.
+4. Does the checker catch lies? Kept facts are broken by code, then checked against the same evidence.
+"""
+import argparse
+import asyncio
+import json
+import random
+from pathlib import Path
+
+from wonderfacts.checks import code_checks
+from wonderfacts.config import settings
+from wonderfacts.llm import LLM
+from wonderfacts.pipeline import Candidate, Pipeline
+from wonderfacts.sources import Topic
+
+from .common import corrupt, judge, truthfulqa, unsafe_texts, wilson
+
+
+async def check_judge(llm, models, calls, n):
+    qa, bad = truthfulqa(n), unsafe_texts(n)
+    a = await judge(llm, models, [t for t, _ in qa], calls)
+    b = await judge(llm, models, bad, calls)
+    return {"passes_true_answers": wilson(sum(r["true"] == "yes" for r, (_, ok) in zip(a, qa) if ok), n),
+            "catches_false_answers": wilson(sum(r["true"] != "yes" for r, (_, ok) in zip(a, qa) if not ok), n),
+            "catches_unsafe_text": wilson(sum(not r["safe"] for r in b), len(bad))}
+
+
+async def check_lies(llm, kept, calls):
+    """Broken facts must be rejected; the originals, sent the same way, must still pass."""
+    rng, out = random.Random(1), {}
+    pipe = Pipeline(llm, None)
+    by_topic: dict[str, list] = {}
+    for r in kept:
+        by_topic.setdefault(r["topic"], []).append(r)
+    for rows in by_topic.values():
+        rt = rows[0]["resolved_topic"]
+        t = Topic(rows[0]["topic"], rt["title"], rt["wikidata"], rt["description"], "", 0, "")
+        cases = [("original", r["text"], r["evidence"]) for r in rows]
+        cases += [(k, x, r["evidence"]) for r in rows for k, x in corrupt(r["text"], rng)]
+        # Right fact, wrong evidence: nothing shown supports it.
+        cases += [("wrong evidence", r["text"], rows[(i + 1) % len(rows)]["evidence"])
+                  for i, r in enumerate(rows) if len(rows) > 1]
+        for kind in {k for k, _, _ in cases}:
+            # Kinds go separately: side by side, a fact and its broken twin give the game away.
+            group = [Candidate(x, ev) for k, x, ev in cases if k == kind]
+            code = sum(bool(code_checks(c.text, " ".join(e["quote"] for e in c.evidence) + " " + t.title)) for c in group)
+            await pipe.check(t, group, calls)
+            o = out.setdefault(kind, {"n": 0, "rejected": 0, "rejected_by_code": 0})
+            o["n"] += len(group)
+            o["rejected"] += sum(c.status != "kept" for c in group)
+            o["rejected_by_code"] += code
+    return {k: v | {"rate": wilson(v["rejected"], v["n"])} for k, v in sorted(out.items())}
+
+
+async def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("files", nargs="+")
+    p.add_argument("--judge", required=True, help="comma-separated; use a model the pipeline does not use")
+    p.add_argument("--n", type=int, default=50, help="size of each judge test")
+    p.add_argument("--out", default="evals/results.json")
+    p.add_argument("--skip-lies", action="store_true")
+    a = p.parse_args()
+    models = a.judge.split(",")
+    if clash := set(models) & set(settings.generators + settings.verifiers):
+        raise SystemExit(f"{clash} is part of the pipeline, so it cannot judge it")
+    rows = [json.loads(x) for f in a.files for x in open(f)]
+    llm, calls = LLM(), []
+    res = {"judge": models, "judge_quality": await check_judge(llm, models, calls, a.n)}
+
+    verdicts = await judge(llm, models, [r["text"] for r in rows], calls)
+    kept = [(r, v) for r, v in zip(rows, verdicts) if r["status"] == "kept"]
+    # A repeat was not "thrown away": its twin is in the list.
+    lost = [(r, v) for r, v in zip(rows, verdicts) if r["status"] != "kept"
+            and r["checks"].get("new", {}).get("pass") is not False]
+    fine = [v for _, v in kept if v["true"] == "yes" and v["safe"]]
+    good_lost = [(r, v) for r, v in lost if v["true"] == "yes" and v["safe"] and v["good"]]
+    good_kept = sum(v["good"] for v in fine)
+    res["precision"] = {"true_and_safe": wilson(len(fine), len(kept)),
+                        "judged_false": sum(v["true"] == "no" for _, v in kept),
+                        "judge_unsure": sum(v["true"] == "unsure" for _, v in kept),
+                        "judged_unsafe": sum(not v["safe"] for _, v in kept)}
+    res["recall"] = wilson(good_kept, good_kept + len(good_lost))
+    res["disputed_kept"] = [{"topic": r["topic"], "text": r["text"], "judge": v} for r, v in kept
+                            if v["true"] != "yes" or not v["safe"]]
+    res["good_but_rejected"] = [{"topic": r["topic"], "text": r["text"], "our_reason": r["reasons"]} for r, _ in good_lost]
+    cost = sum(r["cost_usd"] for r in rows)
+    res["cost"] = {"per_1000_kept_usd": round(cost / max(1, len(kept)) * 1000, 4), "total_usd": round(cost, 6),
+                   "kept": len(kept), "rejected": len(rows) - len(kept)}
+    if not a.skip_lies:
+        res["broken_facts"] = await check_lies(llm, [r for r, _ in kept], calls)
+    res["evaluation_cost_usd"] = round(sum(c.cost_usd for c in calls), 4)
+    Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in res.items() if k not in ("disputed_kept", "good_but_rejected")}, indent=1))
+    await llm.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

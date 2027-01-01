@@ -1,0 +1,114 @@
+import pytest
+from fakes import FakeLLM, FakeSources, topic, verdict
+
+from wonderfacts.checks import code_checks, topic_allowed
+from wonderfacts.llm import parse_json
+from wonderfacts.pipeline import Pipeline, same_words
+from wonderfacts.sources import select_passages
+from wonderfacts.text import edit_distance, sentences, topic_key
+
+SRC = ["Octopuses have three hearts and blue blood.", "An octopus has nine brains, one in each arm.",
+       "Octopuses can squeeze through tiny gaps."]
+
+
+async def run(facts, verdicts=None, **kw):
+    return await Pipeline(FakeLLM(facts, verdicts), FakeSources(topic(source=SRC * 8, **kw))).run("octopus")
+
+
+@pytest.mark.parametrize("a,b", [("volcanoes", "volcano"), ("The Moon", "moon"), ("cows", "cow"), ("Foxes", "fox"),
+                                 ("octopi", "octopus"), ("octopuses", "octopus"), ("zombies", "zombie"), ("prizes", "prize"), ("Mars", "mars"), ("POKÉMON", "pokemon"), ("T. rex", "t rex"),
+                                 ("the", "the"), ("東京", "東京")])
+def test_topic_names(a, b):
+    assert topic_key(a) == b
+
+
+def test_edit_distance_counts_a_swap_once():
+    assert edit_distance("cwo", "cow") == 1 and edit_distance("octapus", "octopus") == 1
+
+
+def test_brief_examples_rejected_by_code_alone():
+    ev = "An octopus has three hearts."
+    assert "clear" in code_checks("They have three of them.", ev)
+    assert "true" in code_checks("An octopus has four hearts.", ev)
+    assert "safe" in code_checks("Octopuses like to drink beer.", ev)
+    assert "clear" in code_checks("An octopus has hearts. It has three.", ev)
+    assert "clear" in code_checks("An octopus " + "x" * 140 + ".", ev)
+    assert "true" in code_checks("An octopus has hearts.", "")
+    assert code_checks("Octopuses have three hearts.", ev) == {}
+
+
+def test_brief_repeat_example():
+    assert same_words("Octopus hearts: three of them.", "Octopuses have three hearts.")
+    assert not same_words("Octopuses have two hearts.", "Octopuses have three hearts.")
+
+
+def test_unsafe_topics():
+    assert not topic_allowed("porn") and topic_allowed("Essex") and topic_allowed("octopus")
+
+
+def test_sentences_and_json():
+    assert len(sentences("Dr. Smith met J. Doe. They ran!")) == 2
+    assert parse_json('Sure:\n```json\n{"a": [1]}\n``` done') == {"a": [1]}
+
+
+def test_passages_skip_sections_and_later_passes_are_new():
+    text = "Lead paragraph " + "x" * 80 + ".\n== References ==\n" + "Hidden reference " * 8 + ".\n== Life ==\n" + \
+        "\n".join(f"Paragraph {i} " + "word " * 40 + "end." for i in range(10))
+    a, b = select_passages(text, 900), select_passages(text, 900, 1)
+    assert a and b and not {s.text for s in a} & {s.text for s in b}
+    assert not any("Hidden" in s.text for s in a + b)
+    assert select_passages(text, 900, 99) == []
+
+
+async def test_kept_fact_has_evidence_checks_and_cost():
+    r = await run([("Octopuses have three hearts.", [1])])
+    (c,) = r.kept
+    assert c.evidence[0]["quote"] == SRC[0]
+    assert set(c.checks) == {"true", "safe", "fun", "age", "clear", "neutral", "new"}
+    assert r.lines()[0]["cost_usd"] == pytest.approx(0.002) and r.lines()[0]["rank"] == 1
+
+
+@pytest.mark.parametrize("bad,check", [({"true": "no"}, "true"), ({"true": "unsure"}, "true"), ({"safe": "no"}, "safe"),
+                                       ({"fun": 2}, "fun"), ({"age": 0}, "age"), ({"clear": False}, "clear"),
+                                       ({"neutral": False}, "neutral")])
+async def test_one_failed_check_rejects_with_a_reason(bad, check):
+    r = await run([("Octopuses have three hearts.", [1])], [verdict(1, **bad)])
+    assert not r.kept and r.rejected[0].checks[check]["pass"] is False and r.rejected[0].reasons
+
+
+async def test_silence_is_not_a_pass():
+    r = await run([("Octopuses have three hearts.", [1])], [])
+    assert not r.kept and "no answer" in r.rejected[0].reasons[0]
+
+
+async def test_repeats_within_a_run():
+    r = await run([("Octopuses have three hearts.", [1]), ("Three hearts have octopuses.", [1]),
+                   ("An octopus has nine brains.", [2])])
+    assert len(r.kept) == 2 and "new" in r.rejected[0].checks
+
+
+async def test_repeat_of_a_rejected_claim_is_not_a_repeat():
+    r = await run([("Octopuses have three hearts.", [1]), ("An octopus has nine brains.", [2])],
+                  [verdict(1, fun=1), verdict(2, dup="C1")])
+    assert [c.text for c in r.kept] == ["An octopus has nine brains."]
+
+
+async def test_best_first_and_at_most_ten():
+    words = "ant bat cod dog eel fox gnu hen ibex jay kiwi lion".split()
+    facts = [(f"Octopuses can squeeze past a {w}.", [3]) for w in words]
+    r = await run(facts, [verdict(i, fun=3 + i % 3) for i in range(1, 13)])
+    assert len(r.kept) == 10 and [c.score for c in r.kept] == sorted((c.score for c in r.kept), reverse=True)
+    assert len(r.rejected) == 2 and "best 10" in r.rejected[0].reasons[0]
+
+
+async def test_no_article_and_unsafe_topic_return_nothing():
+    r = await Pipeline(FakeLLM([]), FakeSources()).run("zzqx")
+    assert not r.kept and r.note == "no article"
+    r = await Pipeline(FakeLLM([]), FakeSources()).run("porn")
+    assert "not suitable" in r.note and r.cost_usd == 0
+
+
+async def test_living_person_gets_the_stricter_prompt():
+    llm = FakeLLM([("Octopuses have three hearts.", [1])])
+    await Pipeline(llm, FakeSources(topic(source=SRC * 3, living_person=True))).run("x")
+    assert all("living person" in p for _, p in llm.prompts)

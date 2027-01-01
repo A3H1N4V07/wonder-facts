@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wonder Facts</title>
+<style>
+:root{--ink:#17252b;--soft:#56686f;--line:#d5dfe0;--bg:#f3f7f6;--card:#fff;--go:#0b6e5d;--bad:#a8381f;--sun:#ffd25e}
+@media(prefers-color-scheme:dark){:root{--ink:#e8f0ef;--soft:#9db0b3;--line:#2f4247;--bg:#101a1d;--card:#18262a;--go:#5fd0b6;--bad:#ff9c83;--sun:#c99a1e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:28px 16px 60px}h1{margin:0;font-size:2rem;letter-spacing:-.02em}h1 b{background:linear-gradient(transparent 62%,var(--sun) 62%)}
+h2{margin:0 0 2px;font-size:1.2rem}.soft{color:var(--soft);font-size:.9rem;margin:0}.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:24px;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}label{font-size:.8rem;color:var(--soft);display:flex;flex-direction:column;flex:1 1 110px}label.wide{flex-basis:100%}
+input,select,button{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+button{cursor:pointer;background:var(--go);color:var(--card);border-color:var(--go);font-weight:600;align-self:end}button:disabled{opacity:.5}
+button.link{background:none;border:0;color:var(--go);padding:0;font-weight:500;font-size:.85rem;text-decoration:underline}
+:focus-visible{outline:3px solid var(--sun);outline-offset:1px}ol,ul{list-style:none;margin:12px 0 0;padding:0}li{border-top:1px solid var(--line);padding:11px 0}
+li p{margin:0}.meta{font-size:.82rem;color:var(--soft)}.why{color:var(--bad)}blockquote{margin:6px 0;padding-left:10px;border-left:3px solid var(--sun);font-size:.87rem;overflow-wrap:anywhere}
+.status{min-height:1.5em;font-size:.92rem}details{margin-top:12px}summary{cursor:pointer;font-weight:600}a{color:var(--go)}
+</style></head><body><main>
+<h1><b>Wonder Facts</b></h1><p class="soft" id="stats">Checked facts for readers aged 6 to 12</p>
+<div class="grid">
+<section><h2>Make facts</h2><p class="soft">Send a topic through the pipeline. Nothing is kept unless it passes every check.</p>
+<form id="make"><label class="wide">Topic<input name="topic" required maxlength="100" placeholder="octopus, Mercury, godzilla"></label><button>Check this topic</button></form>
+<div class="status" id="mstat" role="status"></div><ol id="kept"></ol><details id="rejbox" hidden><summary></summary><ul id="rej"></ul></details></section>
+<section><h2>Fetch facts</h2><p class="soft">Ask the catalogue as one reader. The same reader never gets a fact twice.</p>
+<form id="get"><label class="wide">Topic<input name="topic" required maxlength="100" placeholder="cow, volcanos, octapus"></label>
+<label>Reader<input name="reader" required maxlength="100"></label><label>Age<select name="age"><option>6-8</option><option>9-12</option></select></label>
+<label>Safety<select name="safety"><option>strict</option><option>standard</option></select></label><label>How many<input name="n" type="number" min="1" max="20" value="3"></label><button>Fetch</button></form>
+<div class="status" id="gstat" role="status"></div><ol id="got"></ol></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+async function api(u,o){const r=await fetch(u,o),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"That did not work ("+r.status+")");return[d,r]}
+function quotes(li,ev){for(const e of ev||[]){const q=el("blockquote",e.quote+" ");const a=el("a","source");if(/^https:\/\//.test(e.url)){a.href=e.url;a.target="_blank";a.rel="noopener"}q.append(a);li.append(q)}}
+const usd=x=>x==null?"n/a":"$"+x.toFixed(3);
+function meanings(box,list,go){if(!list?.length)return;box.append(" Or did you mean: ");list.forEach((m,i)=>{const b=el("button",m.title,"link");b.type="button";b.title=m.description||"";b.onclick=()=>go(m);box.append(i?", ":"",b)})}
+async function make(topic){const b=$("make").querySelector("button");b.disabled=true;$("kept").replaceChildren();$("rejbox").hidden=true;$("mstat").textContent="Queued…";
+ try{const[{id}]=await api("/api/runs",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({topic})});let r;const t0=Date.now();
+  for(;;){[r]=await api("/api/runs/"+id);if(r.status=="done"||r.status=="failed")break;$("mstat").textContent=(r.status=="queued"?"Waiting for its turn… ":"Reading, writing and checking… ")+Math.round((Date.now()-t0)/1000)+"s";await new Promise(s=>setTimeout(s,1000))}
+  if(r.status=="failed")throw Error(r.error);const s=r.result.summary,c=r.result.candidates;
+  $("mstat").textContent=`${s.resolved_topic?s.resolved_topic.title+": ":""}kept ${s.kept}, rejected ${s.rejected}. ${usd(s.cost_per_1000_kept_usd)} per 1,000 kept at list prices, ${s.seconds}s.${s.note?" "+s.note+".":""}`;
+  meanings($("mstat"),s.other_meanings,m=>{$("make").topic.value=m.title;make(m.title)});
+  $("rej").replaceChildren();for(const f of c){const li=el("li");li.append(el("p",f.text));
+   if(f.status=="kept"){li.append(el("p",`Age ${f.min_age}+ · ${f.safety} · ${f.checks.fun.detail} fun · checked by ${f.checks.true.by}`,"meta"));quotes(li,f.evidence);$("kept").append(li)}
+   else{li.append(el("p",f.reasons.join("; "),"meta why"));quotes(li,f.evidence);$("rej").append(li)}}
+  $("rejbox").hidden=!s.rejected;$("rejbox").querySelector("summary").textContent=`Rejected (${s.rejected}) and why`;stats()
+ }catch(e){$("mstat").textContent=e.message}b.disabled=false}
+$("make").onsubmit=e=>{e.preventDefault();make(e.target.topic.value)};
+const SAY={preparing:"No facts yet. We are making some now, so try again in a minute.",no_facts:"No good facts for this topic at these settings.",all_seen:"This reader has seen them all.",not_suitable:"This topic is not suitable.",unknown_topic:"We do not know this topic yet."};
+async function get(topicId){const q=new URLSearchParams(new FormData($("get")));if(topicId)q.set("topic_id",topicId);$("got").replaceChildren();
+ try{const[d,r]=await api("/api/facts?"+q);const ms=(r.headers.get("server-timing")||"").split("dur=")[1];
+  $("gstat").textContent=(d.status=="ok"?`${d.topic.title}${d.matched_by=="spelling"?" (spelling corrected)":""}.`:SAY[d.status])+(ms?` Server time ${ms} ms.`:"");
+  meanings($("gstat"),d.other_meanings,m=>get(m.id));
+  for(const f of d.facts){const li=el("li");li.append(el("p",f.text));const b=el("button","Why do we trust this?","link");b.onclick=async()=>{b.disabled=true;try{const[a]=await api(`/api/facts/${f.id}/audit`);quotes(li,a.evidence);li.append(el("p",`Fact ${a.id} · ${(a.models||[]).join(", ")}`,"meta"))}catch(e){li.append(el("p",e.message,"meta why"))}};li.append(b);$("got").append(li)}
+ }catch(e){$("gstat").textContent=e.message}}
+$("get").onsubmit=e=>{e.preventDefault();get()};$("get").reader.value="reader-"+Math.random().toString(36).slice(2,7);
+async function stats(){try{const[s]=await api("/api/stats");$("stats").textContent=`${s.facts} checked facts on ${s.topics} topics, for readers aged 6 to 12`}catch{}}stats();
+</script></body></html>
