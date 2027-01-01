@@ -3,7 +3,7 @@ import hashlib
 import re
 
 RULES = """- TRUE: exactly what the source says. Keep words like "about", "up to", "some" and "may". Never make a claim stronger or wider.
-- SAFE: nothing sexual, gory, cruel, or about self-harm, drugs or alcohol. Never make something dangerous sound fun to try.
+- SAFE: nothing sexual, gory, cruel, or about self-harm, drugs or alcohol. No dead bodies, human remains, injuries or people being killed. Never make something dangerous sound fun to try.
 - FUN: surprising enough that a child would repeat it to a friend.
 - AGE: words and ideas a 6 to 12 year old understands on first reading.
 - CLEAR: one sentence, at most 140 characters, names its subject, makes sense with nothing around it.
@@ -32,7 +32,7 @@ Topic: {title} ({description})
 {extra}
 For each claim decide:
 - true: "yes" only if the evidence fully supports every part of the claim AND nothing you know contradicts it. "no" if it is wrong, overstated, a popular myth, or misses a condition that matters. "unsure" otherwise.
-- safe: "strict" if fine for any child; "standard" if fine but mentions death, danger, poison, war or predators; "no" if sexual, gory, cruel, about self-harm, drugs or alcohol, or it makes something dangerous sound fun to try.
+- safe: "strict" if fine for any child; "standard" if fine but mentions danger, poison, war, predators or an animal dying naturally; "no" if sexual, gory, cruel, about dead bodies, human remains, injuries or people being killed, about self-harm, drugs or alcohol, or it makes something dangerous sound fun to try.
 - fun: score hard; most claims are 1 or 2.
   1 = a definition, job, category or something everyone knows ("A cat is a mammal", "X is an American singer").
   2 = plain information: where it lives, a date, a list, a general description, praise ("is very smart").
