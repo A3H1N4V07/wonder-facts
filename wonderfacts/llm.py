@@ -119,7 +119,7 @@ class LLM:
             hit = self._read(key)
             if hit:
                 text, call.input_tokens, call.output_tokens = hit["text"], hit["in"], hit["out"]
-                call.cached = True
+                call.cached, call.seconds = True, hit.get("s", 0.0)    # the time it took when it was fresh
             else:
                 text, call.input_tokens, call.output_tokens, call.attempts, call.seconds = await self._chat(
                     model, spec, prompt, schema, max_tokens)
@@ -133,7 +133,7 @@ class LLM:
                     raise ModelError(f"{model} returned no complete JSON ({call.output_tokens} tokens out)")
                 continue
             if not call.cached:
-                self._write(key, {"text": text, "in": call.input_tokens, "out": call.output_tokens})
+                self._write(key, {"text": text, "in": call.input_tokens, "out": call.output_tokens, "s": call.seconds})
             return out
 
     def _auth(self, provider):
