@@ -16,7 +16,7 @@ UNSAFE_TOPIC = re.compile(
 VOLATILE = re.compile(r"\b(currently|as of|recently|nowadays|this year|last year|next year|so far|upcoming|"
                       r"right now|these days|the latest)\b")
 DANGLING = re.compile(r"^(it|its|they|their|them|he|his|she|her|this|these|those|that|there|here|"
-                      r"one of them|some of them|in it)\b")
+                      r"one of them|some of them|in it|another|others?|also|however|but)\b")
 MAX_CHARS = 140
 
 

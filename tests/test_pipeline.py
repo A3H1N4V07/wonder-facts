@@ -34,6 +34,7 @@ def test_brief_examples_rejected_by_code_alone():
     assert "clear" in code_checks("An octopus has hearts. It has three.", ev)
     assert "clear" in code_checks("An octopus " + "x" * 140 + ".", ev)
     assert "true" in code_checks("An octopus has hearts.", "")
+    assert "clear" in code_checks("Other scientists say an octopus has hearts.", ev)
     assert code_checks("Octopuses have three hearts.", ev) == {}
 
 
