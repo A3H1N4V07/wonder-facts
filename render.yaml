@@ -1,0 +1,21 @@
+# Free deployment on Render: one web service with its worker, and one database.
+# GEMINI_API_KEY is asked for when the blueprint is created. It is never in the repo.
+services:
+  - type: web
+    name: wonder-facts
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: wonder-facts-db, property: connectionString}
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
+databases:
+  - name: wonder-facts-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
