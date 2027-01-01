@@ -2,7 +2,7 @@
 
 Give it a topic. It returns short facts that are checked to be true, safe and fun for readers aged 6 to 12, and serves them from a catalogue that never shows one reader the same fact twice.
 
-> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: a rerun of the model benchmark and a judge from a second company.
+> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: blind judging of the benchmark facts, and a judge from a second company.
 
 **Live demo:** https://wonder-facts-u9wd.onrender.com (free plan; the first visit after a quiet spell can take about a minute)
 
@@ -71,6 +71,33 @@ How far the judge can be trusted: on 100 published TruthfulQA answers it passed 
 Most good facts we lose fail our "fun" check, which is set to be strict.
 
 Model prices come from third-party price guides (see `models.toml`) and need confirming on Google's own page.
+
+
+## Model benchmark
+
+Twelve topics that were not used for tuning, same sources and prompts for every model ([full results](bench/round2.json), [every fact](bench/round2.facts.jsonl)).
+
+**Writers**, with the checker held fixed. Cost covers the whole pipeline at list prices. "Listed" means kept, at most 10 a topic.
+
+| Model | Topics done | Passed our checks | Listed per topic | USD per 1,000 | Typical answer |
+|---|---|---|---|---|---|
+| **Gemini 3.1 Flash-Lite (used)** | 12 | 92 of 126 | 7.2 | 0.43 | 1.4 s |
+| Gemma 4 31B | 11 | 114 of 142 | 8.9 | 0.26 | 37 s |
+| Gemma 4 26B | 8 | 60 of 97 | 7.1 | 0.47 | 87 s |
+| Gemini 3.5 Flash-Lite | 12 | 36 of 68 | 3.0 | 0.82 | 1.1 s |
+| Gemini 3.8 Flash | 4 | 24 of 34 | 6.0 | 1.61 | 97 s |
+
+**Checkers**, without the last look. The good facts are ones the judge approved, including those our own checker had rejected. The false ones were broken by code.
+
+| Model | Good facts wrongly rejected | Changed wording caught | Wrong evidence caught | Typical answer |
+|---|---|---|---|---|
+| **Gemini 3.5 Flash-Lite (used)** | 21 of 103 | 74 of 82 | 75 of 103 | 2.3 s |
+| Gemini 3.1 Flash-Lite | 39 of 103 | 74 of 82 | 66 of 103 | 1.1 s |
+| Gemma 4 31B | 47 of 91 | 73 of 73 | 77 of 91 | 30 s |
+| Gemma 4 26B | 37 of 72 | 55 of 59 | 52 of 72 | 6.9 s |
+
+- **Choice:** 3.1 Flash-Lite writes and 3.5 Flash-Lite checks. Both finished every topic, in seconds. Gemma 4 31B would be cheaper and keep more facts, so it is the first thing to try on a paid host.
+- **Limits:** "passed our checks" is our checker's opinion, not proof of truth. The blind judging of these facts is waiting for free quota. Gemini 3.8 Flash stopped at its 20 free requests a day, Gemma 4 26B ran out of room to answer on 4 topics, and Gemma 4 31B was unavailable for one. Speeds come from a busy free tier.
 
 ## Fetch latency, measured
 

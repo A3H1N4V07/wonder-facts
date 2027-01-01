@@ -36,7 +36,7 @@ code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:
 <h2>Part 1: why it is built this way</h2>
 <ul>
 <li><b>Source first.</b> The writer cites sentence numbers, and the code copies the quote. So a quote cannot be invented, and each fact points to a fixed Wikipedia revision that an auditor can open.</li>
-<li><b>Free checks before paid ones.</b> Code rejects wrong length, blocked words, vague openings and any number that is not in the cited source. In tests it caught 20 of 21 facts whose numbers I had changed by program.</li>
+<li><b>Free checks before paid ones.</b> Code rejects wrong length, blocked words, vague openings and any number that is not in the cited source. In tests it caught 28 of 29 facts whose numbers I had changed by program.</li>
 <li><b>Batched calls.</b> One call checks every candidate. A topic needs three model calls, however many facts it yields. No answer, or "unsure", is never a pass.</li>
 <li><b>A last look without the evidence.</b> The first evaluation showed that a quote can mislead its reader: "Cattle have the largest total weight of any animal" looked supported. The last look caught 4 of the 6 errors found there and adds $0.03 per 1,000 facts.</li>
 <li><b>Hard topics.</b> An ambiguous name takes the meaning with the most Wikipedia language editions, and offers the others. Wikidata says whether a topic is fiction, a belief or a living person, and each gets extra rules. If no article clearly matches, the answer is no facts.</li>
@@ -46,12 +46,13 @@ code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:
 <tr><td>USD per 1,000 kept facts, rejects and retries included</td><td class="n">0.239</td><td class="n">0.196</td><td class="n">0.025</td><td class="n">0.005</td><td class="n"><b>0.464</b></td></tr></table>
 <p><b>Throughput.</b> 100,000 kept facts a day is about 15,000 topics, or 32 model calls a minute, so one or two workers are enough on a paid key. The free key used here cannot reach it.</p>
 
-<table><tr><th>Why these models (early benchmark, 5 topics)</th><th class="n">Kept / written</th><th class="n">USD per 1,000</th><th>Decision</th></tr>
-<tr><td>Writer: Gemini 3.1 Flash-Lite</td><td class="n">51 / 58</td><td class="n">0.30</td><td><b>Used.</b> Most facts kept, and no topic failed</td></tr>
-<tr><td>Writer: Gemma 4 31B</td><td class="n">44 / 45</td><td class="n">0.17</td><td>Best and cheapest, but about 42 s a call; 2 of 5 topics failed</td></tr>
-<tr><td>Writer: Gemini 3.5 Flash-Lite</td><td class="n">29 / 38</td><td class="n">0.47</td><td>Fewer facts for more money</td></tr>
-<tr><td>Writer: Gemini 3.8 Flash</td><td class="n">18 / 21</td><td class="n">1.21</td><td>Over the cost limit; 3 of 5 topics failed</td></tr></table>
-<p>As checker, 3.5 Flash-Lite wrongly rejected 12 of 80 untouched facts and caught 62 of 80 given the wrong evidence. 3.1 Flash-Lite scored 22 and 48, though it caught slightly more changed wordings (58 against 54 of 63). Failures came from an overloaded free tier, and these runs predate the last look, so the benchmark needs a rerun. Gemma 4 31B on a paid host is the first thing to try.</p>
+<table><tr><th>Writers compared on 12 unseen topics</th><th class="n">Topics done</th><th class="n">Facts a topic</th><th class="n">USD per 1,000</th><th class="n">Typical answer</th></tr>
+<tr><td><b>Gemini 3.1 Flash-Lite (used)</b></td><td class="n">12</td><td class="n">7.2</td><td class="n">0.43</td><td class="n">1.4 s</td></tr>
+<tr><td>Gemma 4 31B</td><td class="n">11</td><td class="n">8.9</td><td class="n">0.26</td><td class="n">37 s</td></tr>
+<tr><td>Gemma 4 26B</td><td class="n">8</td><td class="n">7.1</td><td class="n">0.47</td><td class="n">87 s</td></tr>
+<tr><td>Gemini 3.5 Flash-Lite</td><td class="n">12</td><td class="n">3.0</td><td class="n">0.82</td><td class="n">1.1 s</td></tr>
+<tr><td>Gemini 3.8 Flash</td><td class="n">4</td><td class="n">6.0</td><td class="n">1.61</td><td class="n">97 s</td></tr></table>
+<p><b>Why these models.</b> 3.1 Flash-Lite writes because it finished every topic, within the limit, fast enough for a waiting visitor. Gemma 4 31B is the one to beat: on a paid host it could cut the cost by about 40%. I would switch once a judge confirms that its facts are as true; here only our own checker has approved them. As checker, 3.5 Flash-Lite wrongly rejected the fewest good facts: 21 of 103, against 39 of 103 for 3.1 Flash-Lite and 47 of 91 for Gemma 4 31B. Gemma caught more false ones (all 73 changed wordings, against 74 of 82). Speeds are from a busy free tier, and unfinished topics are mostly its limits.</p>
 
 <h2>Part 2: how a fetch works</h2>
 <ul>
