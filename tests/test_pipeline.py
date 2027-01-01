@@ -112,3 +112,13 @@ async def test_living_person_gets_the_stricter_prompt():
     llm = FakeLLM([("Octopuses have three hearts.", [1])])
     await Pipeline(llm, FakeSources(topic(source=SRC * 3, living_person=True))).run("x")
     assert all("living person" in p for _, p in llm.prompts)
+
+
+def test_topic_kind_sets_the_framing_rules():
+    from wonderfacts.prompts import notes
+    t = topic()
+    assert notes(t) == ""
+    t.description = "fictional giant monster"
+    assert "fictional" in notes(t)
+    t.description = "Hindu god of beginnings"
+    assert "religion" in notes(t)

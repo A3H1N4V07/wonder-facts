@@ -132,7 +132,7 @@ class Pipeline:
         n = min(settings.candidates, max(2, len(topic.sentences) // 2))
         prompt = prompts.GENERATE.format(
             title=topic.title, description=topic.description or "no description", n=n, rules=prompts.RULES,
-            extra=prompts.LIVING if topic.living_person else "",
+            extra=prompts.notes(topic),
             source="\n".join(f"[{s.id}] {s.text}" for s in topic.sentences))
         out, _ = await self.llm.json("generate", models or settings.generators, prompt, calls,
                                      prompts.GENERATE_SCHEMA)
@@ -200,7 +200,7 @@ class Pipeline:
                 block.append(f"  similar stored fact {sid}: {stored[sid]['text']}")
         prompt = prompts.VERIFY.format(
             title=topic.title, description=topic.description or "no description",
-            extra=prompts.LIVING if topic.living_person else "", claims="\n".join(block))
+            extra=prompts.notes(topic), claims="\n".join(block))
         out, model = await self.llm.json(step, models, prompt, calls, prompts.VERIFY_SCHEMA)
         items = out.get("results", []) if isinstance(out, dict) else out
         return {str(r.get("id", "")).strip(): r for r in items if isinstance(r, dict)}, model
