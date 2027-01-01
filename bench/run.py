@@ -8,6 +8,8 @@ Writers: the checker is held fixed, then a judge from outside the pipeline rates
 Checkers: facts that the judge approved must pass, including ones our own checker had
   rejected, and the same facts broken by code must not.
 Speed is the model's own answer time. Waiting for a free-tier slot is not counted.
+If the judge's quota ran out, judge the saved facts later:
+  python -m bench.run --judge j --out bench/round2.json
 Stopped runs resume from the cache (CACHE_DIR). Embeddings only matter with a catalogue,
 so the offline ones are fine here; the real ones would add about $0.005 per 1,000 facts.
 """
@@ -70,25 +72,41 @@ def writer_report(runs):
             "checker_failures": {r["topic"]: r["checker_error"] for r in runs if "checker_error" in r}}
 
 
-async def judge_writers(llm, models, runs):
+def fact_rows(runs):
+    return [{"writer": m, "topic": r["topic"], "text": c.text, "status": c.status, "reasons": c.reasons,
+             "evidence": [{"quote": e["quote"], "retrieved_at": e["retrieved_at"]} for e in c.evidence]}
+            for m, rs in runs.items() for r in rs for c in r.get("cands", [])]
+
+
+async def judge_writers(llm, models, rows):
     """Blind: every writer's kept facts in one shuffled pile."""
-    pile = [(m, r["topic"], c) for m, rs in runs.items() for r in rs for c in r.get("cands", []) if c.status == "kept"]
+    pile = [r for r in rows if r["status"] == "kept"]
     random.Random(3).shuffle(pile)
-    calls, texts = [], [f"({t}) {c.text}" for _, t, c in pile]
-    vs = await judge(llm, models, texts, calls, size=60)
+    calls = []
+    vs = await judge(llm, models, [f"({r['topic']}) {r['text']}" for r in pile], calls, size=60)
     bad = [i for i, v in enumerate(vs) if v["true"] != "yes" and v["safe"]]
-    rulings = await appeal(llm, models, [({"text": pile[i][2].text, "evidence": pile[i][2].evidence}, vs[i]) for i in bad], calls)
+    rulings = await appeal(llm, models, [(pile[i], vs[i]) for i in bad], calls)
     stands = {i for i, r in zip(bad, rulings) if r["ruling"] == "stands"}
     out = {}
-    for m in runs:
-        idx = [i for i, p in enumerate(pile) if p[0] == m]
+    for m in sorted({r["writer"] for r in pile}):
+        idx = [i for i, r in enumerate(pile) if r["writer"] == m]
         fine = [i for i in idx if vs[i]["true"] == "yes" and vs[i]["safe"]]
         out[m] = {"true_and_safe": wilson(len(fine), len(idx)),
                   "after_appeal_with_source": wilson(len(fine) + sum(i in stands for i in idx), len(idx)),
                   "unsafe": sum(not vs[i]["safe"] for i in idx),
-                  "disputed": [{"topic": pile[i][1], "text": pile[i][2].text, "why": vs[i]["why"], "upheld": i in stands}
+                  "disputed": [{"topic": pile[i]["topic"], "text": pile[i]["text"], "why": vs[i]["why"], "upheld": i in stands}
                                for i in idx if i not in fine]}
     return out
+
+
+async def add_judge(llm, models, res, rows):
+    res.pop("judge_error", None)
+    try:
+        for m, j in (await judge_writers(llm, models, rows)).items():
+            res["writers"][m]["judged"] = j
+    except ModelError as e:
+        res["judge_error"] = str(e)[:200]
+        print("not judged:", e)
 
 
 def gold_facts(topics_file, results_file):
@@ -125,13 +143,20 @@ async def main():
     p.add_argument("--generators", default="")
     p.add_argument("--verifiers", default="")
     p.add_argument("--judge", default="")
-    p.add_argument("--topics-from", required=True, help="JSONL of a past run: its topics are used again")
+    p.add_argument("--topics-from", help="JSONL of a past run: its topics are used again")
     p.add_argument("--gold", help="evals result for the same file, to test checkers")
     p.add_argument("--out", default="bench/results.json")
     a = p.parse_args()
     writers, checkers = [[m for m in x.split(",") if m] for x in (a.generators, a.verifiers)]
     if clash := set(a.judge.split(",")) & set(writers + checkers):
         raise SystemExit(f"{clash} is being compared, so it cannot be the judge")
+    if not a.topics_from:        # only judge a finished run
+        llm, res = LLM(), json.loads(Path(a.out).read_text())
+        rows = [json.loads(x) for x in open(Path(a.out).with_suffix(".facts.jsonl"))]
+        await add_judge(llm, a.judge.split(","), res, rows)
+        Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False))
+        print({m: w.get("judged", {}).get("true_and_safe") for m, w in res["writers"].items()})
+        return await llm.close()
     llm, src = LLM(client=httpx.AsyncClient(timeout=120)), Sources()
     names = list(dict.fromkeys(json.loads(x)["topic"] for x in open(a.topics_from)))
     topics = [await src.resolve(t) for t in names]
@@ -159,19 +184,10 @@ async def main():
     await asyncio.gather(*(checker(m) for m in checkers))
 
     if runs:
-        with open(Path(a.out).with_suffix(".facts.jsonl"), "w") as f:
-            for m, rs in runs.items():
-                for r in rs:
-                    for c in r.get("cands", []):
-                        f.write(json.dumps({"writer": m, "topic": r["topic"], "text": c.text, "status": c.status,
-                                            "reasons": c.reasons}, ensure_ascii=False) + "\n")
-    if a.judge and runs:
-        try:
-            for m, j in (await judge_writers(llm, a.judge.split(","), runs)).items():
-                res["writers"][m]["judged"] = j
-        except ModelError as e:
-            res["judge_error"] = str(e)[:200]
-            print("not judged:", e)
+        rows = fact_rows(runs)
+        Path(a.out).with_suffix(".facts.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+        if a.judge:
+            await add_judge(llm, a.judge.split(","), res, rows)
         save()
     await llm.close()
     await src.close()
