@@ -129,3 +129,20 @@ async def test_second_look_can_reject():
     llm = FakeLLM([("Octopuses have three hearts.", [1]), ("An octopus has nine brains.", [2])], wrong=["C2", "C9"])
     r = await Pipeline(llm, FakeSources(topic(source=SRC * 3))).run("octopus")
     assert [c.text for c in r.kept] == ["Octopuses have three hearts."] and "second look" in r.rejected[0].reasons[0]
+
+
+@pytest.mark.parametrize("fact", ["The Great Wall is not visible to the naked eye from the Moon.",
+                                  "It takes 5 hours for light to reach Pluto.", "There are mountains of ice on Pluto."])
+def test_good_facts_that_code_once_rejected(fact):
+    assert code_checks(fact, fact) == {}
+
+
+@pytest.mark.parametrize("fact", ["A detached foot in a boot was found on Mount Everest.",
+                                  "Over 200 bodies remain on Mount Everest."])
+def test_remains_are_not_for_children(fact):
+    assert "safe" in code_checks(fact, fact)
+
+
+def test_size_words():
+    assert "true" not in code_checks("Dinosaurs died out 66 million years ago.", "Dinosaurs died out 66 Ma.")
+    assert "true" in code_checks("Dinosaurs died out 66 million years ago.", "Dinosaurs died out 66 thousand years ago.")
