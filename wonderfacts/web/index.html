@@ -48,7 +48,7 @@ $("make").onsubmit=e=>{e.preventDefault();make(e.target.topic.value)};
 const SAY={preparing:"No facts yet. We are making some now, so try again in a minute.",no_facts:"No good facts for this topic at these settings.",all_seen:"This reader has seen them all.",not_suitable:"This topic is not suitable.",unknown_topic:"We do not know this topic yet."};
 async function get(topicId){const q=new URLSearchParams(new FormData($("get")));if(topicId)q.set("topic_id",topicId);$("got").replaceChildren();
  try{const[d,r]=await api("/api/facts?"+q);const ms=(r.headers.get("server-timing")||"").split("dur=")[1];
-  $("gstat").textContent=(d.status=="ok"?`${d.topic.title}${d.matched_by=="spelling"?" (spelling corrected)":""}.`:SAY[d.status])+(ms?` Server time ${ms} ms.`:"");
+  $("gstat").textContent=(d.status=="ok"?`${d.topic.title}${d.matched_by=="spelling"?" (spelling corrected)":""}.`:d.has_facts_at?`${d.topic.title} has facts for age ${d.has_facts_at.age} with ${d.has_facts_at.safety} safety.`:SAY[d.status])+(ms?` Server time ${ms} ms.`:"");
   meanings($("gstat"),d.other_meanings,m=>get(m.id));
   for(const f of d.facts){const li=el("li");li.append(el("p",f.text));const b=el("button","Why do we trust this?","link");b.onclick=async()=>{b.disabled=true;try{const[a]=await api(`/api/facts/${f.id}/audit`);quotes(li,a.evidence);li.append(el("p",`Fact ${a.id} · ${(a.models||[]).join(", ")}`,"meta"))}catch(e){li.append(el("p",e.message,"meta why"))}};li.append(b);$("got").append(li)}
  }catch(e){$("gstat").textContent=e.message}}
