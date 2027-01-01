@@ -97,11 +97,9 @@ class LLM:
         call = Call("embed", model)
         data = self._read(key)
         if data is None:
-            t0 = time.monotonic()
-            data, call.attempts = await self._post(
+            data, call.attempts, call.seconds = await self._post(
                 model, f"{PROVIDERS['gemini'][0]}/embeddings", body, self._auth("gemini"),
                 self.reg["embeddings"].get(model, {}).get("rpm", 60))
-            call.seconds = time.monotonic() - t0
             self._write(key, data)
         else:
             call.cached = True
@@ -119,15 +117,13 @@ class LLM:
         key = self._key("json", model, [prompt, schema, max_tokens])
         for parse_try in range(2):
             call = Call(step, model)
-            t0 = time.monotonic()
             hit = self._read(key)
             if hit:
                 text, call.input_tokens, call.output_tokens = hit["text"], hit["in"], hit["out"]
                 call.cached = True
             else:
-                text, call.input_tokens, call.output_tokens, call.attempts = await self._chat(
+                text, call.input_tokens, call.output_tokens, call.attempts, call.seconds = await self._chat(
                     model, spec, prompt, schema, max_tokens)
-                call.seconds = time.monotonic() - t0
             # A cached answer keeps its original price, so reports never show a false $0.
             call.cost_usd = (call.input_tokens * spec["input"] + call.output_tokens * spec["output"]) / 1e6
             calls.append(call)
@@ -149,17 +145,18 @@ class LLM:
                 "messages": [{"role": "user", "content": prompt}], **spec.get("extra", {})}
         if spec.get("json_mode", True) and schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
-        data, attempts = await self._post(model, f"{PROVIDERS[spec['provider']][0]}/chat/completions", body,
+        data, attempts, seconds = await self._post(model, f"{PROVIDERS[spec['provider']][0]}/chat/completions", body,
                                           self._auth(spec["provider"]), spec.get("rpm", 10))
         u = data.get("usage") or {}
         text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
         given = u.get("prompt_tokens", 0)
         # Total minus input, because some providers leave billed thinking tokens out of "completion".
-        return text, given, max(u.get("completion_tokens", 0), u.get("total_tokens", 0) - given), attempts
+        return text, given, max(u.get("completion_tokens", 0), u.get("total_tokens", 0) - given), attempts, seconds
 
     async def _post(self, model, url, body, headers, rpm):
         for attempt in range(1, 5):
             await self._wait_turn(model, rpm)
+            t0 = time.monotonic()    # the answer's own time, without our wait for a free-tier slot
             try:
                 r = await self.http.post(url, json=body, headers=headers)
             except httpx.TransportError as e:
@@ -168,7 +165,7 @@ class LLM:
                 await asyncio.sleep(2 ** attempt)
                 continue
             if r.status_code == 200:
-                return r.json(), attempt
+                return r.json(), attempt, time.monotonic() - t0
             if r.status_code == 429:
                 if "PerDay" in r.text or attempt == 4:
                     raise QuotaExhausted(f"{model}: free quota used up")
