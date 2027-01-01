@@ -158,9 +158,20 @@ async def main():
         print("checker done", m, flush=True)
     await asyncio.gather(*(checker(m) for m in checkers))
 
+    if runs:
+        with open(Path(a.out).with_suffix(".facts.jsonl"), "w") as f:
+            for m, rs in runs.items():
+                for r in rs:
+                    for c in r.get("cands", []):
+                        f.write(json.dumps({"writer": m, "topic": r["topic"], "text": c.text, "status": c.status,
+                                            "reasons": c.reasons}, ensure_ascii=False) + "\n")
     if a.judge and runs:
-        for m, j in (await judge_writers(llm, a.judge.split(","), runs)).items():
-            res["writers"][m]["judged"] = j
+        try:
+            for m, j in (await judge_writers(llm, a.judge.split(","), runs)).items():
+                res["writers"][m]["judged"] = j
+        except ModelError as e:
+            res["judge_error"] = str(e)[:200]
+            print("not judged:", e)
         save()
     await llm.close()
     await src.close()
