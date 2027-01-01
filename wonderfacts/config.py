@@ -22,7 +22,7 @@ class Settings:
     embedder: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
     candidates: int = int(os.getenv("CANDIDATES", "16"))
     max_kept: int = 10
-    source_chars: int = int(os.getenv("SOURCE_CHARS", "10000"))
+    source_chars: int = int(os.getenv("SOURCE_CHARS", "16000"))
     min_fun: int = int(os.getenv("MIN_FUN", "3"))
     cache_dir: Path = Path(os.getenv("CACHE_DIR", str(ROOT / ".cache")))
     admin_token: str = os.getenv("ADMIN_TOKEN", "")
