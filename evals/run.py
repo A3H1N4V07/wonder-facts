@@ -67,7 +67,7 @@ async def check_appeal(llm, models, kept, calls, n=30):
     return {"catches_broken_facts": wilson(sum(bad), len(bad)), "upholds_intact_facts": wilson(sum(good), len(good))}
 
 
-async def check_lies(llm, kept, calls):
+async def check_lies(llm, kept, calls, models=None):
     """Broken facts must be rejected; the originals, sent the same way, must still pass."""
     rng, out = random.Random(1), {}
     pipe = Pipeline(llm, None)
@@ -86,7 +86,7 @@ async def check_lies(llm, kept, calls):
             # Kinds go separately: side by side, a fact and its broken twin give the game away.
             group = [Candidate(x, ev) for k, x, ev in cases if k == kind]
             code = sum(bool(code_checks(c.text, " ".join(e["quote"] for e in c.evidence) + " " + t.title)) for c in group)
-            await pipe.check(t, group, calls)
+            await pipe.check(t, group, calls, models)
             o = out.setdefault(kind, {"n": 0, "rejected": 0, "rejected_by_code": 0})
             o["n"] += len(group)
             o["rejected"] += sum(c.status != "kept" for c in group)
