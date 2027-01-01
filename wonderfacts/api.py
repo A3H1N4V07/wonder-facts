@@ -25,11 +25,18 @@ AGES = {"6-8": 6, "9-12": 9}
 async def work(app: FastAPI):
     """Background worker. Runs beside the API here; at scale it is its own service."""
     pipe = Pipeline(app.state.llm, app.state.sources, app.state.cat)
+    fill_at = time.monotonic() + 60
     while True:
         job = None
         try:
             job = await app.state.cat.take()
             if job is None:
+                if time.monotonic() > fill_at:
+                    fill_at = time.monotonic() + 1800
+                    try:
+                        await app.state.cat.fill_vectors(app.state.llm)
+                    except ModelError as e:
+                        log.warning("vectors not filled: %s", e)
                 await asyncio.sleep(1)
                 continue
             run = await pipe.run(job["topic"])

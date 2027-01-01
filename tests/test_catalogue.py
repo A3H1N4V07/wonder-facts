@@ -1,7 +1,8 @@
 import asyncio
 
-from fakes import FakeLLM, FakeSources, topic
+from fakes import FakeLLM, FakeSources, topic, verdict
 
+from wonderfacts.llm import ModelError
 from wonderfacts.pipeline import Pipeline
 
 SRC = ["Octopuses have three hearts.", "An octopus has nine brains.", "Octopuses can squeeze through tiny gaps."]
@@ -120,3 +121,18 @@ async def test_says_which_settings_have_facts(cat):
     await cat.pool.execute("UPDATE shelf SET min_age = 9")
     r = await get(cat, "octopus")
     assert r["status"] == "no_facts" and r["has_facts_at"] == {"age": "9-12", "safety": "strict"}
+
+
+async def test_repeats_are_still_caught_without_embeddings(cat):
+    class NoEmbeddings(FakeLLM):
+        async def embed(self, texts, calls):
+            raise ModelError("quota")
+    await octopus(cat)
+    new = "Octopuses have got three separate hearts."
+    llm = NoEmbeddings([(new, [1]), ("Octopuses taste with their suckers.", [2])], [verdict(1, dup="S1"), verdict(2)])
+    t = topic("Cephalopod", "Q9", source=[new, "Octopuses taste with their suckers."] * 4)
+    run = await Pipeline(llm, FakeSources(t), cat).run("cephalopod")
+    assert "similar stored fact S1" in llm.prompts[1][1]
+    assert [c.text for c in run.kept] == ["Octopuses taste with their suckers."]
+    assert (await cat.store(run))["stored"] == 1
+    assert await cat.fill_vectors(FakeLLM([])) == 1 and await cat.fill_vectors(FakeLLM([])) == 0

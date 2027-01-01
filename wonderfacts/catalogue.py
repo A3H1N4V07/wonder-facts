@@ -125,7 +125,14 @@ class Catalogue:
                                    for o in found[1:]]}
 
     # -- storing -------------------------------------------------------------
-    async def neighbours(self, vector: list[float], text: str, k: int = 3, c=None) -> list[dict]:
+    async def neighbours(self, vector: list[float] | None, text: str, k: int = 3, c=None) -> list[dict]:
+        """Stored facts closest to this one: by meaning, or by wording if there is no vector."""
+        db = c or self.pool
+        if vector is None:
+            return [dict(r) for r in await db.fetch(
+                """SELECT f.id, f.text, f.status, f.pull_reason, t.qid AS topic_qid, similarity(f.text, $1) AS similarity
+                   FROM facts f JOIN topics t ON t.id = f.topic_id WHERE f.text % $1 OR f.claim_key = $2
+                   ORDER BY similarity DESC LIMIT $3""", text, claim_key(text), k + 2)]
         q = """SELECT f.id, f.text, f.status, f.pull_reason, t.qid AS topic_qid, 1 - n.d AS similarity
                FROM (SELECT fact_id, v <=> $1::halfvec AS d FROM fact_vectors ORDER BY v <=> $1::halfvec LIMIT $2) n
                JOIN facts f ON f.id = n.fact_id JOIN topics t ON t.id = f.topic_id
@@ -133,7 +140,7 @@ class Catalogue:
                SELECT f.id, f.text, f.status, f.pull_reason, t.qid, 1.0
                FROM facts f JOIN topics t ON t.id = f.topic_id WHERE f.claim_key = $3
                ORDER BY similarity DESC"""
-        return [dict(r) for r in await (c or self.pool).fetch(q, vec(vector), k, claim_key(text))]
+        return [dict(r) for r in await db.fetch(q, vec(vector), k, claim_key(text))]
 
     async def store(self, run: Run) -> dict:
         """Save a run's kept facts. Stores take turns, so two runs cannot both add one fact."""
@@ -165,12 +172,23 @@ class Catalogue:
                                 json.dumps(f.evidence), json.dumps(f.checks),
                                 json.dumps(sorted({x.model for x in run.calls})),
                                 run.lines()[0]["prompt_version"], run.run_id, f.cost_usd)
-                await c.execute("INSERT INTO fact_vectors VALUES ($1, $2::halfvec)", f.fact_id, vec(f.vector))
+                if f.vector:
+                    await c.execute("INSERT INTO fact_vectors VALUES ($1, $2::halfvec)", f.fact_id, vec(f.vector))
                 await c.execute("INSERT INTO shelf VALUES ($1,$2,$3,$4,$5)", tid, f.score, f.fact_id, f.min_age, tier)
                 await c.execute("INSERT INTO fact_events (fact_id, event, actor) VALUES ($1,'stored',$2)",
                                 f.fact_id, f"run {run.run_id}")
                 stored += 1
         return {"stored": stored, "refused": refused, "topic_id": tid}
+
+    async def fill_vectors(self, llm) -> int:
+        """Add vectors for facts stored while the embedding quota was used up."""
+        rows = await self.pool.fetch("""SELECT f.id, f.text FROM facts f LEFT JOIN fact_vectors v ON v.fact_id = f.id
+                                        WHERE v.fact_id IS NULL ORDER BY f.id LIMIT 50""")
+        if rows:
+            vs = await llm.embed([r["text"] for r in rows], [])
+            await self.pool.executemany("INSERT INTO fact_vectors VALUES ($1, $2::halfvec) ON CONFLICT DO NOTHING",
+                                        [(r["id"], vec(v)) for r, v in zip(rows, vs)])
+        return len(rows)
 
     async def save_topic(self, c, qid, title, description, popularity, names) -> int:
         tid = await c.fetchval(

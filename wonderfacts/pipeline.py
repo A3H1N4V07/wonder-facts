@@ -15,7 +15,7 @@ from typing import Protocol
 from . import prompts
 from .checks import code_checks, topic_allowed
 from .config import settings
-from .llm import LLM, Call
+from .llm import LLM, Call, ModelError
 from .sources import NoSource, Sources, Topic
 from .text import content_words, jaccard, numbers, reading_grade
 
@@ -25,7 +25,7 @@ SAFETY_TIER = {"strict": 0, "standard": 1}
 
 
 class Neighbours(Protocol):
-    async def neighbours(self, vector: list[float], text: str) -> list[dict]:
+    async def neighbours(self, vector: list[float] | None, text: str) -> list[dict]:
         """Stored facts closest in meaning: id, text, similarity, topic_qid, status."""
 
 
@@ -163,7 +163,11 @@ class Pipeline:
             return
         stored: dict[str, dict] = {}
         near: dict[int, list[str]] = {}
-        for c, v in zip(alive, await self.llm.embed([c.text for c in alive], calls)):
+        try:
+            vectors = await self.llm.embed([c.text for c in alive], calls)
+        except ModelError:
+            vectors = [None] * len(alive)    # the catalogue then compares wording instead
+        for c, v in zip(alive, vectors):
             c.vector = v
             if not self.catalogue:
                 continue
@@ -171,7 +175,7 @@ class Pipeline:
                 if same_words(c.text, hit["text"]):
                     self.repeat(c, hit, topic, "code")
                     break
-                if hit["similarity"] >= LOOKALIKE:
+                if v is None or hit["similarity"] >= LOOKALIKE:
                     sid = next((k for k, s in stored.items() if s["id"] == hit["id"]), f"S{len(stored) + 1}")
                     stored[sid] = hit
                     near.setdefault(id(c), []).append(sid)

@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS facts (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Finds similar wording when the embedding quota is used up.
+CREATE INDEX IF NOT EXISTS facts_trgm ON facts USING gin (text gin_trgm_ops);
+
 -- Large and rarely read, so kept off the fetch path.
 CREATE TABLE IF NOT EXISTS fact_audit (
   fact_id bigint PRIMARY KEY REFERENCES facts ON DELETE CASCADE,
