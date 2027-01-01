@@ -29,7 +29,7 @@ FROM marked m JOIN facts f ON f.id = m.fact_id WHERE f.status = 'live'
 ORDER BY f.score DESC, f.id"""
 
 MATCH = """
-SELECT t.id, t.qid, t.title, t.description, t.popularity
+SELECT t.id, t.qid, t.title, t.description, t.popularity, t.last_run_at
 FROM aliases a JOIN topics t ON t.id = a.topic_id
 WHERE a.key = $1 ORDER BY t.popularity DESC, t.id LIMIT 6"""
 
@@ -90,7 +90,7 @@ class Catalogue:
             return [], "none"
         best = min(d for d, _ in scored)
         rows = await c.fetch(
-            """SELECT DISTINCT t.id, t.qid, t.title, t.description, t.popularity FROM aliases a
+            """SELECT DISTINCT t.id, t.qid, t.title, t.description, t.popularity, t.last_run_at FROM aliases a
                JOIN topics t ON t.id = a.topic_id WHERE a.key = ANY($1::text[])
                ORDER BY t.popularity DESC, t.id LIMIT 6""", [k for d, k in scored if d == best])
         return [dict(r) for r in rows], "spelling"
@@ -99,7 +99,7 @@ class Catalogue:
     async def fetch(self, topic: str, reader: str, age: int, strict: bool, n: int, topic_id: int | None = None) -> dict:
         async with self.pool.acquire() as c:
             if topic_id:
-                rows = await c.fetch("SELECT id, qid, title, description, popularity FROM topics WHERE id = $1", topic_id)
+                rows = await c.fetch("SELECT id, qid, title, description, popularity, last_run_at FROM topics WHERE id = $1", topic_id)
                 found, how = [dict(r) for r in rows], "id"
             else:
                 found, how = await self.match(c, topic)
@@ -107,12 +107,17 @@ class Catalogue:
                 return {"status": "unknown_topic", "topic": None, "facts": [], "other_meanings": []}
             t, tier, who = found[0], 0 if strict else 1, reader_hash(reader)
             rows = await c.fetch(FETCH, t["id"], who, age, tier, n)
-            status = "ok"
-            if not rows:
-                more = await c.fetchval("SELECT EXISTS (SELECT 1 FROM shelf WHERE topic_id = $1 AND min_age <= $2 "
-                                        "AND safety <= $3)", t["id"], age, tier)
-                status = "all_seen" if more else "no_facts"
-        return {"status": status, "matched_by": how,
+            status, hint = "ok", None
+            if not rows and t["last_run_at"] is None:
+                status = "unknown_topic"      # a meaning we know of but have not read about yet
+            elif not rows:
+                left = await c.fetch("""SELECT DISTINCT s.min_age, s.safety, s.min_age <= $2 AND s.safety <= $3 AS fits
+                    FROM shelf s WHERE s.topic_id = $1 ORDER BY 2, 1""", t["id"], age, tier)
+                status = "all_seen" if any(r["fits"] for r in left) else "no_facts"
+                if left and status == "no_facts":
+                    hint = {"age": "6-8" if left[0]["min_age"] == 6 else "9-12",
+                            "safety": "strict" if left[0]["safety"] == 0 else "standard"}
+        return {"status": status, "matched_by": how, "has_facts_at": hint,
                 "topic": {"id": t["id"], "title": t["title"], "description": t["description"]},
                 "facts": [{"id": r["id"], "text": r["text"], "min_age": r["min_age"],
                            "safety": "strict" if r["safety"] == 0 else "standard"} for r in rows],
@@ -139,6 +144,9 @@ class Catalogue:
         async with self.pool.acquire() as c, c.transaction():
             await c.execute("SELECT pg_advisory_xact_lock(7002)")
             tid = await self.save_topic(c, t.qid, t.title, t.description, t.popularity, t.aliases)
+            # Remember the other meanings of an ambiguous name, so a fetch can offer them.
+            for o in t.other_meanings:
+                await self.save_topic(c, o["qid"], o["title"], o["description"], o["popularity"], [t.query])
             await c.execute("UPDATE topics SET last_run_at = now() WHERE id = $1", tid)
             for f in run.kept:
                 if f.fact_id:

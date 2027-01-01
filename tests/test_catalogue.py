@@ -101,3 +101,22 @@ async def test_queue_dedupes_and_remembers_empty_topics(cat):
     assert job["id"] == a and await cat.take() is None
     await cat.finish(a, 0, {})
     assert await cat.enqueue("wombat", "fetch") is None and await cat.enqueue("wombat", "visitor") != a
+
+
+async def test_other_meanings_are_offered_before_they_have_facts(cat):
+    src = ["Mercury is the smallest planet."]
+    t = topic("Mercury (planet)", "Q3", ["mercury"], 200, source=src * 6, other_meanings=[
+        {"title": "Mercury (element)", "qid": "Q4", "description": "metal", "popularity": 100}])
+    t.query = "Mercury"
+    await add(cat, t, [(src[0], [1])])
+    r = await get(cat, "mercury")
+    assert r["topic"]["title"] == "Mercury (planet)" and r["other_meanings"][0]["title"] == "Mercury (element)"
+    r = await get(cat, "", topic_id=r["other_meanings"][0]["id"])
+    assert r["status"] == "unknown_topic" and r["topic"]["title"] == "Mercury (element)"
+
+
+async def test_says_which_settings_have_facts(cat):
+    await octopus(cat)
+    await cat.pool.execute("UPDATE shelf SET min_age = 9")
+    r = await get(cat, "octopus")
+    assert r["status"] == "no_facts" and r["has_facts_at"] == {"age": "9-12", "safety": "strict"}

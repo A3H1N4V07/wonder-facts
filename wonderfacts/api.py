@@ -126,7 +126,7 @@ async def health():
 @app.get("/api/stats")
 async def stats():
     r = await app.state.cat.pool.fetchrow(
-        "SELECT (SELECT count(*) FROM topics) topics, (SELECT count(*) FROM facts WHERE status='live') facts, "
+        "SELECT (SELECT count(DISTINCT topic_id) FROM shelf) topics, (SELECT count(*) FROM facts WHERE status='live') facts, "
         "(SELECT count(*) FROM facts WHERE status='pulled') pulled")
     return dict(r) | {"generator": settings.generators, "verifier": settings.verifiers}
 
@@ -168,10 +168,11 @@ async def fetch(topic: str = Query("", max_length=100), reader: str = Query(min_
     if topic and not topic_allowed(topic):
         return JSONResponse({"status": "not_suitable", "topic": None, "facts": [], "other_meanings": []})
     out = await app.state.cat.fetch(topic, reader, AGES[age], safety == "strict", n, topic_id)
-    if out["status"] == "unknown_topic" and topic:
+    name = (out["topic"] or {}).get("title") or topic
+    if out["status"] == "unknown_topic" and name:
         try:
             await daily_limit()
-            out["status"] = "preparing" if await app.state.cat.enqueue(topic, "fetch") else "no_facts"
+            out["status"] = "preparing" if await app.state.cat.enqueue(name, "fetch") else "no_facts"
         except HTTPException:
             pass
     return JSONResponse(out)   # already plain data; skips a slow re-check
