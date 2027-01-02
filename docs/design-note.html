@@ -40,7 +40,7 @@ code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:
 <li><b>Batched calls.</b> One call checks every candidate. A topic needs three model calls, however many facts it yields. No answer, or "unsure", is never a pass.</li>
 <li><b>A last look without the evidence.</b> The first evaluation showed that a quote can mislead its reader: "Cattle have the largest total weight of any animal" looked supported. The last look caught 4 of the 6 errors found there and adds $0.03 per 1,000 facts.</li>
 <li><b>Hard topics.</b> An ambiguous name takes the meaning with the most Wikipedia language editions, and offers the others. Wikidata says whether a topic is fiction, a belief or a living person, and each gets extra rules. If no article clearly matches, the answer is no facts.</li>
-<li><b>Comparable reruns.</b> Temperature is 0, passages are chosen by plain scoring, and a fact that is already stored is reused. Wording still varies a little between runs.</li>
+<li><b>Comparable reruns.</b> Temperature is 0, passages are chosen by plain scoring, and a fact that is already stored is reused. Rerun on 12 topics without cached answers, 75 of 79 kept facts were kept again.</li>
 </ul>
 <table><tr><th>Where the money goes (12 topics, 79 kept)</th><th class="n">Write</th><th class="n">Check</th><th class="n">Last look</th><th class="n">Embeddings</th><th class="n">Total</th></tr>
 <tr><td>USD per 1,000 kept facts, rejects and retries included</td><td class="n">0.239</td><td class="n">0.196</td><td class="n">0.025</td><td class="n">0.005</td><td class="n"><b>0.464</b></td></tr></table>

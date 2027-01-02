@@ -70,6 +70,10 @@ How far the judge can be trusted: on 100 published TruthfulQA answers it passed 
 
 The judge is also not fully steady. In the benchmark below it saw 75 of the same facts again, in other groups and with the topic named. It disputed 6 of them, against 11 the first time, and gave the same verdict on 66. We keep the lower number as the headline.
 
+**Reruns are comparable.** Running the 12 topics again hours later, with no cached answers, gave the same 126 candidates word for word, and 75 of the 79 kept facts were kept again.
+
+**No fact was checked or labelled by hand.** The labels come from published datasets, from facts broken by code, and from the judge.
+
 Most good facts we lose fail our "fun" check, which is set to be strict.
 
 Model prices come from third-party price guides (see `models.toml`) and need confirming on Google's own page.
