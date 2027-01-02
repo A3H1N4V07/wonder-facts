@@ -1,58 +1,57 @@
 # Wonder Facts
 
-Give it a topic. It returns short facts that are checked to be true, safe and fun for readers aged 6 to 12, and serves them from a catalogue that never shows one reader the same fact twice.
+My submission for the ADIIVA AI/ML internship takes a topic like `octopus` and returns up to ten short facts for children aged 6–12. Each fact comes with the source sentences used to check it. The catalogue remembers which facts each reader has seen.
 
-**Live demo:** https://wonder-facts-u9wd.onrender.com (free plan: kept awake from 03:00 to 18:00 UTC; at other times the first visit can take about a minute)
+[Live demo](https://wonder-facts-u9wd.onrender.com) · [Design note](docs/design-note.pdf) · [10 sample topics](samples/facts.jsonl) · [AI assistance](#my-submission-and-ai-assistance)
 
-**Design note:** [docs/design-note.pdf](docs/design-note.pdf)
+Try fetching `cow` twice with the same reader ID. The catalogue should match cattle and return different facts on the second request, or report that the reader has seen them all. A new topic can take longer because the worker has to generate and verify facts first. The free Render instance may take a minute to wake up.
 
 ## Run it
 
-```bash
-GEMINI_API_KEY=your-key docker compose up --build
+With Docker Desktop running, set `GEMINI_API_KEY` in the shell. In PowerShell, use the following commands.
+
+```powershell
+$env:GEMINI_API_KEY = Read-Host "Gemini API key"
+docker compose up --build
 ```
 
-Open http://localhost:8000. Without Docker you need Python 3.11+, PostgreSQL 15+ and pgvector 0.7+:
+Open http://localhost:8000. To test withdrawals, set `ADMIN_TOKEN` before starting Compose. Keep credentials out of Git.
 
-```bash
-pip install -r requirements.txt
+For a local install, use Python 3.11+, PostgreSQL 15+ and pgvector 0.7+. Set `DATABASE_URL` and `GEMINI_API_KEY` in the environment, then run these commands.
+
+```sh
+python -m pip install -r requirements.txt
+python -m uvicorn wonderfacts.api:app
 ```
 
-```bash
-DATABASE_URL=postgresql://... GEMINI_API_KEY=your-key uvicorn wonderfacts.api:app
+To write one JSON object per candidate, including rejections, run the CLI.
+
+```sh
+python -m wonderfacts run octopus Mercury godzilla --out demo-output.jsonl
 ```
 
-Command line, one JSON object per candidate:
-
-```bash
-python -m wonderfacts run octopus Mercury godzilla --out samples/facts.jsonl
-```
+Add `--store` to compare candidates with the existing catalogue and save the results. The example above leaves the submitted sample file untouched.
 
 ## How it works
 
-1. **Resolve** the topic to one Wikipedia article and its Wikidata id. For a name with many meanings, the best-known one is used and the others are offered.
-2. **Choose passages** with plain scoring, and number the sentences.
-3. **Write** candidates from those sentences only. The model cites sentence numbers, so it cannot invent a quote.
-4. **Check for free** in code: length, one sentence, blocked words, and every number must be in the cited source.
-5. **Look for repeats** by meaning, then let the checker decide whether a look-alike makes the same point.
-6. **Check** all survivors in one call to a second model. No answer, or "unsure", is never a pass.
-7. **Look once more without the source**, because a quote can mislead its reader. Facts that seem wrong are dropped.
-8. **Rank** and store, with evidence, check results, models and cost.
+**Generation.** The pipeline resolves the topic through Wikipedia and Wikidata, ranks passages and numbers the sentences. Google's Gemini 3.1 Flash-Lite cites sentence IDs. Python copies the original text from a fixed revision so a reviewer can check the quote.
 
-A fetch never calls a model. One SQL statement picks the best unseen facts and marks them as seen.
+**Verification.** Cheap checks catch problems such as unsupported numbers before the paid verification call. Gemini 3.5 Flash-Lite checks the remaining candidates in a batch. A second pass without the passage caught four of six errors in the initial evaluation. It costs about $0.03 per 1,000 kept facts. The trade-off is that the model can reject a recent fact if its knowledge is stale.
+
+**Retrieval.** FastAPI and Uvicorn serve the catalogue from PostgreSQL using asyncpg. During ingestion, pgvector and Google's gemini-embedding-001 help find possible repeats. Fetching uses no model calls. A single SQL statement selects unseen facts and records them for that reader. If the network drops the response, those facts still count as seen.
 
 ## API
 
 | Call | What it does |
 |---|---|
-| `POST /api/runs {"topic"}` | Put a topic through the pipeline; poll `GET /api/runs/{id}` |
+| `POST /api/runs {"topic":"octopus"}` | Put a topic through the pipeline; poll `GET /api/runs/{id}` |
 | `GET /api/facts?topic=&reader=&age=6-8&safety=strict&n=5` | Fetch facts for one reader |
 | `GET /api/facts/{id}/audit` | Evidence, check results, models, cost and history |
-| `POST /api/facts/{id}/pull {"reason"}` | Remove a fact everywhere (needs `X-Admin-Token`) |
+| `POST /api/facts/{id}/pull {"reason":"source corrected"}` | Remove a fact everywhere (needs `X-Admin-Token`) |
 
 ## Quality, measured
 
-Measured on 12 topics that were not used to tune anything (`evals/round3_topics.jsonl`, `evals/round3.json`). The judge is Gemini 3 Flash, which the pipeline does not use. Intervals are 95%.
+Measured on 12 topics that were not used to tune anything (`evals/round3_topics.jsonl`, `evals/round3.json`). The judge is Google Gemini 3 Flash Preview (`gemini-3-flash-preview`), separate from the generation pipeline. Intervals are 95%.
 
 | | Result |
 |---|---|
@@ -62,7 +61,7 @@ Measured on 12 topics that were not used to tune anything (`evals/round3_topics.
 | Good facts we kept (recall, from the stricter judgement) | 66 of 103, 64% (54% to 73%) |
 | Cost per 1,000 kept, at paid list prices | $0.46 |
 
-**Read the first two rows together.** The judge's memory can be out of date, so 83.5% may be too low. The second ruling only shows that a fact matches its source, not that the source is right, so 100% is too high. The truth lies between them.
+The judge disputed 13 facts from memory and accepted all 13 when shown the passages. Agreement with Wikipedia does not establish independent accuracy. The 64% recall estimate covers good candidates in this run, not every fact available about each topic.
 
 How far the judge can be trusted: on 100 published TruthfulQA answers it passed 49 of 50 true ones and caught 50 of 50 false ones. In the second ruling it caught 15 of 15 facts broken by code and upheld 15 of 15 intact ones. The judge and the pipeline are both Google models, so they may share blind spots.
 
@@ -77,7 +76,36 @@ Most good facts we lose fail our "fun" check, which is set to be strict.
 Model prices come from third-party price guides (see `models.toml`) and need confirming on Google's own page.
 
 
+### Check coverage
+
+Run `python -m bench.coverage_report evals/round3_topics.jsonl` offline.
+Of 126 candidates, 93 have a recorded clarity pass, zero have a recorded
+clarity failure and 33 have no clarity verdict. Rejected candidates can
+lack results for other checks. The recorded subset is selective.
+
+### Would a stricter reading limit help?
+
+Run `python -m evals.readability_analysis` to replay the grade filter on the 79 kept facts.
+
+| Maximum grade | Removed | Left |
+|---|---:|---:|
+| 6 | 45 | 34 |
+| 8 | 21 | 58 |
+| 10 | 6 | 73 |
+| 12 | 1 | 78 |
+| 14 | 0 | 79 |
+
+A grade-8 limit would remove more than a quarter of this set. The experiment measures retention alone. It gives no evidence that the remaining facts are easier for children to understand. The prototype keeps 14 as a coarse filter and uses the model's age check separately. The next experiment would compare the removed and retained groups with an independent automated age assessment.
+
 ## Model benchmark
+
+The historical `pass_rate` in `bench/round2.json` measures the share
+without a recorded failure. Missing outcomes count toward that share.
+The saved writer rows lack individual check results, so those rates
+cannot be corrected retrospectively from those rows. New runs save
+pass, fail and missing counts in `check_outcomes` and calculate rates
+only among recorded verdicts. A null rate means no verdicts.
+
 
 Twelve topics that were not used for tuning, same sources and prompts for every model ([full results](bench/round2.json), [every fact](bench/round2.facts.jsonl)).
 
@@ -90,6 +118,18 @@ Twelve topics that were not used for tuning, same sources and prompts for every 
 | Gemma 4 26B | 8 | 60 of 97 | 7.1 | 0.47 | 87 s |
 | Gemini 3.5 Flash-Lite | 12 | 36 of 68 | 3.0 | 0.82 | 1.1 s |
 | Gemini 3.8 Flash | 4 | 24 of 34 | 6.0 | 1.61 | 97 s |
+
+### Recorded failures by writer
+
+Each percentage is the fraction of generated candidates with a recorded failure for that check, calculated as one minus the historical rate. A zero can include missing verdicts. The offline benchmark had no live catalogue, so novelty here covers the batch only.
+
+| Writer | True | Safe | Fun | Age | Clear | Neutral | New |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gemini-3.1-flash-lite | 14.3% | 1.6% | 11.9% | 0.8% | 0.0% | 0.0% | 0.0% |
+| gemini-3.5-flash-lite | 16.2% | 2.9% | 8.8% | 1.5% | 17.6% | 0.0% | 1.5% |
+| gemma-4-31b-it | 10.6% | 0.0% | 7.7% | 0.7% | 0.7% | 0.0% | 0.7% |
+| gemini-3.8-flash | 14.7% | 0.0% | 11.8% | 2.9% | 0.0% | 0.0% | 0.0% |
+| gemma-4-26b-a4b-it | 13.4% | 0.0% | 14.4% | 0.0% | 12.4% | 0.0% | 3.1% |
 
 **Are they true?** The judge then read all the facts that passed, shuffled together without the writer's name.
 
@@ -126,15 +166,17 @@ Synthetic catalogue: 2 million facts, 40,000 topics, 5 million seen records, 5% 
 | 1,100 | 3.2 ms | 8.9 ms | 17.7 ms | 0 |
 | 1,400 | 8.5 ms | 31.0 ms | 50.2 ms | 0 |
 
-This is below the target of 2,000 a second and 50 million facts; those have not been tested. Reproduce with `loadtest/fill.py` and `loadtest/run.py`.
+At 1,400 requests/s the p99 exceeded the 50 ms limit by 0.2 ms. Neither 2,000 requests/s nor 50 million facts has been tested. The next profiling run should separate connection-pool waits from history writes. Reproduce with `loadtest/fill.py` and `loadtest/run.py`.
 
 ## Tests
 
-```bash
-TEST_DATABASE_URL=postgresql://.../wonderfacts_test python -m pytest
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+python -m bench.coverage_report samples/facts.jsonl
 ```
 
-The database name must contain "test", because its tables are emptied.
+For integration tests, set `TEST_DATABASE_URL` to a disposable PostgreSQL database with pgvector available before running pytest. The database name must contain `test`. The suite empties its tables. Without this setting the database tests are skipped.
 
 ## Known limits
 
@@ -146,8 +188,8 @@ The database name must contain "test", because its tables are emptied.
 - If a model is overloaded or out of quota, the other one takes over its job, so for that run the writer and the checker may be the same model. Each run records the models it used.
 - On a free model key the daily quota, not the code, limits how many topics can run.
 
-## Use of AI
+## My submission and AI assistance
 
-Claude (Claude Code) was used to analyse the brief, plan the work and write the code, tests and documentation in this repository.
+I used Claude Code to interpret the brief, plan the system and write code, tests and documentation. I asked ChatGPT (Codex) to review the repository against the assignment. It identified the missing-verdict issue, updated the benchmark, added regression tests, ran the coverage and readability analyses, and revised the README and design note.
 
-The brief's PDF has text in its text layer that is not visible on the page: a response header, a section title and an extra output field. Claude pointed them out and I confirmed them by searching the PDF. They are not part of the visible brief, so I left them out and mention them here instead.
+The evaluation uses automated labels and model judgments. The scripts and saved data are included so reviewers can reproduce the offline analyses without an API key.
