@@ -22,6 +22,7 @@ from pathlib import Path
 
 import httpx
 
+from bench.coverage_report import summarize
 from evals.common import appeal, judge, wilson
 from evals.run import check_lies
 from wonderfacts.config import settings
@@ -58,13 +59,14 @@ def writer_report(runs):
     cands = [c for r in done for c in r["cands"]]
     counts = [sum(c.status == "kept" for c in r["cands"]) for r in done]
     kept, listed = sum(counts), sum(min(n, settings.max_kept) for n in counts)
-    fails = Counter(k for c in cands for k, v in c.checks.items() if not v["pass"])
+    outcomes = summarize([c.checks for c in cands])
     calls = [c for r in runs for c in r["calls"]]
     mine = [c for c in calls if c.step == "generate"]
     return {"topics_done": len(done), "written": len(cands), "kept": kept,
             "kept_share": wilson(kept, len(cands)), "listed": listed,
             "listed_per_topic": round(listed / len(done), 1) if done else None,
-            "pass_rate": {k: round(1 - fails[k] / len(cands), 3) for k in CHECKS} if cands else None,
+            "check_outcomes": outcomes,
+            "pass_rate": {k: outcomes[k]["rate"] for k in CHECKS} if cands else None,
             # The product lists at most 10 per topic, so that is what the cost is divided by.
             "pipeline_cost_per_1000_listed": per_1000(calls, listed),
             "writer_cost_per_1000_listed": per_1000(mine, listed), "speed": speed(mine),
@@ -73,7 +75,7 @@ def writer_report(runs):
 
 
 def fact_rows(runs):
-    return [{"writer": m, "topic": r["topic"], "text": c.text, "status": c.status, "reasons": c.reasons,
+    return [{"writer": m, "topic": r["topic"], "text": c.text, "status": c.status, "reasons": c.reasons, "checks": c.checks,
              "evidence": [{"quote": e["quote"], "retrieved_at": e["retrieved_at"]} for e in c.evidence]}
             for m, rs in runs.items() for r in rs for c in r.get("cands", [])]
 
