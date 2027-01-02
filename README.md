@@ -190,6 +190,6 @@ For integration tests, set `TEST_DATABASE_URL` to a disposable PostgreSQL databa
 
 ## My submission and AI assistance
 
-I used Claude Code to interpret the brief, plan the system and write code, tests and documentation. I asked ChatGPT (Codex) to review the repository against the assignment. It identified the missing-verdict issue, updated the benchmark, added regression tests, ran the coverage and readability analyses, and revised the README and design note.
+I used Claude Code to interpret the brief, plan the system and write code and some tests and documentation.
 
 The evaluation uses automated labels and model judgments. The scripts and saved data are included so reviewers can reproduce the offline analyses without an API key.
