@@ -2,9 +2,7 @@
 
 Give it a topic. It returns short facts that are checked to be true, safe and fun for readers aged 6 to 12, and serves them from a catalogue that never shows one reader the same fact twice.
 
-> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: a judge from a second company.
-
-**Live demo:** https://wonder-facts-u9wd.onrender.com (free plan; the first visit after a quiet spell can take about a minute)
+**Live demo:** https://wonder-facts-u9wd.onrender.com (free plan: kept awake from 03:00 to 18:00 UTC; at other times the first visit can take about a minute)
 
 **Design note:** [docs/design-note.pdf](docs/design-note.pdf)
 
@@ -145,10 +143,11 @@ The database name must contain "test", because its tables are emptied.
 - The last look sometimes drops a true fact because the model's knowledge is old.
 - One source per fact. If Wikipedia is wrong, the pipeline can be wrong too.
 - A name with two wrong letters, such as "octupos", may not match until it has been run once.
+- If a model is overloaded or out of quota, the other one takes over its job, so for that run the writer and the checker may be the same model. Each run records the models it used.
 - On a free model key the daily quota, not the code, limits how many topics can run.
 
 ## Use of AI
 
 Claude (Claude Code) was used to analyse the brief, plan the work and write the code, tests and documentation in this repository.
 
-The brief's PDF has text in its text layer that is not visible on the page: a response header, a section title and an extra output field. They are left out until the sender confirms whether they are wanted.
+The brief's PDF has text in its text layer that is not visible on the page: a response header, a section title and an extra output field. I found them while checking how the PDF had been read. They are not part of the visible brief, so I left them out and mention them here instead.
