@@ -46,13 +46,13 @@ code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:
 <tr><td>USD per 1,000 kept facts, rejects and retries included</td><td class="n">0.239</td><td class="n">0.196</td><td class="n">0.025</td><td class="n">0.005</td><td class="n"><b>0.464</b></td></tr></table>
 <p><b>Throughput.</b> 100,000 kept facts a day is about 15,000 topics, or 32 model calls a minute, so one or two workers are enough on a paid key. The free key used here cannot reach it.</p>
 
-<table><tr><th>Writers compared on 12 unseen topics</th><th class="n">Topics done</th><th class="n">Facts a topic</th><th class="n">USD per 1,000</th><th class="n">Typical answer</th></tr>
-<tr><td><b>Gemini 3.1 Flash-Lite (used)</b></td><td class="n">12</td><td class="n">7.2</td><td class="n">0.43</td><td class="n">1.4 s</td></tr>
-<tr><td>Gemma 4 31B</td><td class="n">11</td><td class="n">8.9</td><td class="n">0.26</td><td class="n">37 s</td></tr>
-<tr><td>Gemma 4 26B</td><td class="n">8</td><td class="n">7.1</td><td class="n">0.47</td><td class="n">87 s</td></tr>
-<tr><td>Gemini 3.5 Flash-Lite</td><td class="n">12</td><td class="n">3.0</td><td class="n">0.82</td><td class="n">1.1 s</td></tr>
-<tr><td>Gemini 3.8 Flash</td><td class="n">4</td><td class="n">6.0</td><td class="n">1.61</td><td class="n">97 s</td></tr></table>
-<p><b>Why these models.</b> 3.1 Flash-Lite writes because it finished every topic, within the limit, fast enough for a waiting visitor. Gemma 4 31B is the one to beat: on a paid host it could cut the cost by about 40%. I would switch once a judge confirms that its facts are as true; here only our own checker has approved them. As checker, 3.5 Flash-Lite wrongly rejected the fewest good facts: 21 of 103, against 39 of 103 for 3.1 Flash-Lite and 47 of 91 for Gemma 4 31B. Gemma caught more false ones (all 73 changed wordings, against 74 of 82). Speeds are from a busy free tier, and unfinished topics are mostly its limits.</p>
+<table><tr><th>Writers, 12 unseen topics</th><th class="n">Topics done</th><th class="n">Facts a topic</th><th class="n">USD per 1,000</th><th class="n">Typical answer</th><th class="n">Judged true and safe</th></tr>
+<tr><td><b>Gemini 3.1 Flash-Lite (used)</b></td><td class="n">12</td><td class="n">7.2</td><td class="n">0.43</td><td class="n">1.4 s</td><td class="n">85 of 92</td></tr>
+<tr><td>Gemma 4 31B</td><td class="n">11</td><td class="n">8.9</td><td class="n">0.26</td><td class="n">37 s</td><td class="n">102 of 114</td></tr>
+<tr><td>Gemma 4 26B</td><td class="n">8</td><td class="n">7.1</td><td class="n">0.47</td><td class="n">87 s</td><td class="n">55 of 60</td></tr>
+<tr><td>Gemini 3.5 Flash-Lite</td><td class="n">12</td><td class="n">3.0</td><td class="n">0.82</td><td class="n">1.1 s</td><td class="n">33 of 36</td></tr>
+<tr><td>Gemini 3.8 Flash</td><td class="n">4</td><td class="n">6.0</td><td class="n">1.61</td><td class="n">97 s</td><td class="n">20 of 24</td></tr></table>
+<p><b>Why these models.</b> 3.1 Flash-Lite writes because it finished every topic, within the limit, fast enough for a waiting visitor. Gemma 4 31B is the one to beat: on a paid host it could cut the cost by about 40%. In blind judging the writers did not differ clearly in truth, but Gemma wrote the only two facts judged unsafe, so I would test it on more topics before switching. As checker, 3.5 Flash-Lite wrongly rejected the fewest good facts: 21 of 103, against 39 of 103 for 3.1 Flash-Lite and 47 of 91 for Gemma 4 31B. Gemma caught more false ones (all 73 changed wordings, against 74 of 82). Speeds and most unfinished topics reflect a busy free tier.</p>
 
 <h2>Part 2: how a fetch works</h2>
 <ul>
@@ -69,13 +69,12 @@ code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:
 <tr><td>1,400 requests a second</td><td class="n">8.5 ms</td><td class="n">31.0 ms</td><td class="n">50.2 ms</td></tr></table>
 <p>Test: 2 million synthetic facts, 40,000 topics, 5 million seen rows and 5% misspelt topics. Requests started on a fixed clock for 11 seconds per rate. The database, two API processes and the load generator shared one 4-core machine. <b>2,000 a second and 50 million facts are not tested.</b></p>
 
-<h2>Growing to 50 million facts</h2>
-<p>Row sizes below were measured on the prototype, then multiplied.</p>
-<table><tr><th>Data at 50 million facts, 1 million topics</th><th class="n">Bytes per row</th><th class="n">Size</th><th>Where it lives</th></tr>
+<h2>Growing to 50 million facts and 1 million topics</h2>
+<table><tr><th>Data at that size</th><th class="n">Bytes per row, measured</th><th class="n">Size</th><th>Where it lives</th></tr>
 <tr><td>Facts, shelf, names and typos</td><td class="n">104 to 216</td><td class="n">24 GB</td><td>Serving database, fits in memory</td></tr>
-<tr><td>Vectors and their index</td><td class="n">1,441</td><td class="n">72 GB</td><td>Separate database, used only when storing</td></tr>
+<tr><td>Vectors and their index</td><td class="n">1,441</td><td class="n">72 GB</td><td>Separate database</td></tr>
 <tr><td>Evidence and check results</td><td class="n">1,235</td><td class="n">62 GB</td><td>Separate database</td></tr>
-<tr><td>Seen history, one row per fact as built</td><td class="n">84</td><td class="n">327 GB a month</td><td>Serving database: <b>the real scaling problem</b></td></tr></table>
+<tr><td>Seen history, one row per fact as built</td><td class="n">84</td><td class="n">327 GB a month</td><td><b>The real scaling problem</b></td></tr></table>
 <p><b>Reading history outgrows the facts.</b> I assume the average load is a quarter of the peak, with 3 facts a fetch: 130 million new rows a day. At scale I would keep one row per reader and topic, holding a bitmap of the facts seen. That is at most one row per fetch, about 104 GB a month or less, and it stops growing when a reader returns to a topic. Each fact belongs to one topic, so the promise still holds. <b>This is designed, not built.</b></p>
 <p>Other steps, in order: split vectors and evidence into their own database; read Wikipedia from its published dumps, because its API slows a busy client; partition history by reader (16 partitions exist already), then shard by reader if one primary is not enough.</p>
 
@@ -102,7 +101,7 @@ code{font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}svg{width:100%;height:
 
 <h2>What does not work yet</h2>
 <ul>
-<li><b>Truth is not good enough to trust blindly.</b> The strict judge rejected 13 of 79 kept facts. Judged again with the source in view, all 13 stood. That shows they match Wikipedia, not that Wikipedia is right. The judge is also a Google model.</li>
+<li><b>Truth is not good enough to trust blindly.</b> The strict judge rejected 13 of 79 kept facts. Judged again with the source in view, all 13 stood. That shows they match Wikipedia, not that Wikipedia is right. The judge is also a Google model, and not steady: shown 75 of the same facts again, it disputed 6 where it had disputed 11.</li>
 <li><b>Topics with few good facts cost too much.</b> Titanic kept 2 facts, at $1.25 per 1,000. Stopping early on weak topics would help.</li>
 <li><b>Fifty facts per topic is not reached.</b> One run keeps 6 to 8 on average. Later parts of an article can be read by command, but the worker does not do so by itself, and short articles will need more sources.</li>
 <li><b>Two wrong letters</b> in a name ("octupos") may not match until that spelling has been run once.</li>

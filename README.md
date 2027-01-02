@@ -2,7 +2,7 @@
 
 Give it a topic. It returns short facts that are checked to be true, safe and fun for readers aged 6 to 12, and serves them from a catalogue that never shows one reader the same fact twice.
 
-> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: blind judging of the benchmark facts, and a judge from a second company.
+> **Status: in progress.** The pipeline, catalogue, API and web page work with live models. Still to come: a judge from a second company.
 
 **Live demo:** https://wonder-facts-u9wd.onrender.com (free plan; the first visit after a quiet spell can take about a minute)
 
@@ -68,6 +68,8 @@ Measured on 12 topics that were not used to tune anything (`evals/round3_topics.
 
 How far the judge can be trusted: on 100 published TruthfulQA answers it passed 49 of 50 true ones and caught 50 of 50 false ones. In the second ruling it caught 15 of 15 facts broken by code and upheld 15 of 15 intact ones. The judge and the pipeline are both Google models, so they may share blind spots.
 
+The judge is also not fully steady. In the benchmark below it saw 75 of the same facts again, in other groups and with the topic named. It disputed 6 of them, against 11 the first time, and gave the same verdict on 66. We keep the lower number as the headline.
+
 Most good facts we lose fail our "fun" check, which is set to be strict.
 
 Model prices come from third-party price guides (see `models.toml`) and need confirming on Google's own page.
@@ -87,6 +89,18 @@ Twelve topics that were not used for tuning, same sources and prompts for every 
 | Gemini 3.5 Flash-Lite | 12 | 36 of 68 | 3.0 | 0.82 | 1.1 s |
 | Gemini 3.8 Flash | 4 | 24 of 34 | 6.0 | 1.61 | 97 s |
 
+**Are they true?** The judge then read all the facts that passed, shuffled together without the writer's name.
+
+| Writer | True and safe, from memory | After disputes are judged with the source | Judged unsafe |
+|---|---|---|---|
+| **Gemini 3.1 Flash-Lite (used)** | 85 of 92, 92% (85% to 96%) | 92 of 92 | 0 |
+| Gemma 4 31B | 102 of 114, 89% (83% to 94%) | 112 of 114 | 2 |
+| Gemma 4 26B | 55 of 60, 92% (82% to 96%) | 59 of 60 | 0 |
+| Gemini 3.5 Flash-Lite | 33 of 36, 92% (78% to 97%) | 36 of 36 | 0 |
+| Gemini 3.8 Flash | 20 of 24, 83% (64% to 93%) | 24 of 24 | 0 |
+
+The intervals overlap, so this does not show that one writer is more truthful than another.
+
 **Checkers**, without the last look. The good facts are ones the judge approved, including those our own checker had rejected. The false ones were broken by code.
 
 | Model | Good facts wrongly rejected | Changed wording caught | Wrong evidence caught | Typical answer |
@@ -96,8 +110,8 @@ Twelve topics that were not used for tuning, same sources and prompts for every 
 | Gemma 4 31B | 47 of 91 | 73 of 73 | 77 of 91 | 30 s |
 | Gemma 4 26B | 37 of 72 | 55 of 59 | 52 of 72 | 6.9 s |
 
-- **Choice:** 3.1 Flash-Lite writes and 3.5 Flash-Lite checks. Both finished every topic, in seconds. Gemma 4 31B would be cheaper and keep more facts, so it is the first thing to try on a paid host.
-- **Limits:** "passed our checks" is our checker's opinion, not proof of truth. The blind judging of these facts is waiting for free quota. Gemini 3.8 Flash stopped at its 20 free requests a day, Gemma 4 26B ran out of room to answer on 4 topics, and Gemma 4 31B was unavailable for one. Speeds come from a busy free tier.
+- **Choice:** 3.1 Flash-Lite writes and 3.5 Flash-Lite checks. Both finished every topic, in seconds. Gemma 4 31B would be cheaper and keep more facts, and the judge found no clear difference in truth. It did write the only two facts judged unsafe, both about sharks, so it is worth a larger test on a paid host before any switch.
+- **Limits:** "passed our checks" is our checker's opinion, not proof of truth. Gemini 3.8 Flash stopped at its 20 free requests a day, Gemma 4 26B ran out of room to answer on 4 topics, and Gemma 4 31B was unavailable for one. Speeds come from a busy free tier.
 
 ## Fetch latency, measured
 
