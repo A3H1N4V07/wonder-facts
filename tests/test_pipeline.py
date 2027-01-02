@@ -146,3 +146,9 @@ def test_remains_are_not_for_children(fact):
 def test_size_words():
     assert "true" not in code_checks("Dinosaurs died out 66 million years ago.", "Dinosaurs died out 66 Ma.")
     assert "true" in code_checks("Dinosaurs died out 66 million years ago.", "Dinosaurs died out 66 thousand years ago.")
+
+
+def test_awake_hours():
+    from wonderfacts.api import awake_now
+    assert awake_now("3-18", 3) and awake_now("3-18", 17)
+    assert not awake_now("3-18", 18) and not awake_now("", 5)

@@ -1,5 +1,6 @@
 """The public API and the demo page. Fetches never call a model."""
 import asyncio
+import datetime
 import logging
 import secrets
 import time
@@ -7,6 +8,7 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
@@ -56,14 +58,33 @@ async def work(app: FastAPI):
             await asyncio.sleep(2)
 
 
+def awake_now(hours: str, hour: int) -> bool:
+    a, _, b = hours.partition("-")
+    return a.isdigit() and b.isdigit() and int(a) <= hour < int(b)
+
+
+async def keep_awake():
+    """A free host stops an app after 15 quiet minutes, and waking it takes about 30 seconds."""
+    async with httpx.AsyncClient(timeout=30) as http:
+        while True:
+            await asyncio.sleep(600)
+            if awake_now(settings.awake_hours, datetime.datetime.now(datetime.UTC).hour):
+                try:
+                    await http.get(settings.public_url + "/healthz")
+                except httpx.HTTPError as e:
+                    log.warning("could not visit myself: %s", e)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.cat = await Catalogue.open()
     await app.state.cat.migrate()
     app.state.llm, app.state.sources = LLM(), Sources()
-    task = asyncio.create_task(work(app)) if settings.worker else None
+    tasks = [asyncio.create_task(work(app))] if settings.worker else []
+    if settings.public_url:
+        tasks.append(asyncio.create_task(keep_awake()))
     yield
-    if task:
+    for task in tasks:
         task.cancel()
     await app.state.llm.close()
     await app.state.sources.close()
