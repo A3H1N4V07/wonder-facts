@@ -150,4 +150,4 @@ The database name must contain "test", because its tables are emptied.
 
 Claude (Claude Code) was used to analyse the brief, plan the work and write the code, tests and documentation in this repository.
 
-The brief's PDF has text in its text layer that is not visible on the page: a response header, a section title and an extra output field. I found them while checking how the PDF had been read. They are not part of the visible brief, so I left them out and mention them here instead.
+The brief's PDF has text in its text layer that is not visible on the page: a response header, a section title and an extra output field. Claude pointed them out and I confirmed them by searching the PDF. They are not part of the visible brief, so I left them out and mention them here instead.
