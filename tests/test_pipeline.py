@@ -152,3 +152,8 @@ def test_awake_hours():
     from wonderfacts.api import awake_now
     assert awake_now("3-18", 3) and awake_now("3-18", 17)
     assert not awake_now("3-18", 18) and not awake_now("", 5)
+    
+async def test_friendly_message_when_nothing_is_kept():
+    r = await run([("Octopuses have three hearts.", [1])], [verdict(1, fun=1)])
+    assert r.kept == []
+    assert "try another topic" in r.note      

@@ -113,7 +113,7 @@ class Pipeline:
                     cands = await self.generate(topic, calls)
                     await self.check(topic, cands, calls)
                     if not any(c.status == "kept" for c in cands):
-                        note = "no candidate passed every check"
+                        note = "We found no facts good enough to share, so please try another topic"
             except NoSource as e:
                 note = str(e)
         kept = sorted((c for c in cands if c.status == "kept"), key=lambda c: (-c.score, c.text))
