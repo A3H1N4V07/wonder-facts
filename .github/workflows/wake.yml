@@ -1,0 +1,13 @@
+# The free host sleeps at night. This wakes it in the morning and checks that it answers.
+name: wake the demo
+on:
+  schedule:
+    - cron: "7,37 3-17 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --retry 5 --retry-delay 15 --retry-all-errors --max-time 90 https://wonder-facts-u9wd.onrender.com/healthz
